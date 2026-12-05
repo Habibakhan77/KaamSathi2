@@ -50,6 +50,12 @@ const LANGUAGES: { code: SupportedLanguage; native: string }[] = [
 /** "Swat" (default, whole district) first, then the 13 local areas. */
 const LOCATION_OPTIONS: SelectedLocation[] = [DEFAULT_REGION, ...SWAT_AREAS];
 
+/** Scroll distance (px) after which the header switches to its compact form. */
+const COMPACT_AT = 40;
+
+/** Shared timing for the compact-header animation (off for reduced motion). */
+const SHRINK_TRANSITION = "duration-300 ease-out motion-reduce:transition-none";
+
 // Header palette (kept local so the reference look is easy to tweak)
 const NAV_TEXT = "text-[#0F3D24] dark:text-gray-100";
 const NAV_HOVER = "hover:text-[#0A5C2E] dark:hover:text-[#1EB55E]";
@@ -195,7 +201,7 @@ export function Navbar() {
   const pathname = usePathname();
   const { language, setLanguage, theme, toggleTheme } = useLanguage();
 
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -206,11 +212,23 @@ export function Navbar() {
   const servicesRefs = useMemo(() => [servicesRef], []);
   const langRefs = useMemo(() => [langRef], []);
 
-  // Scroll shadow
+  // Compact header after scrolling past COMPACT_AT. One rAF per frame at most;
+  // React skips the re-render when the value has not changed.
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setCompact(window.scrollY > COMPACT_AT);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
 
   // Close menus on route change
@@ -237,19 +255,29 @@ export function Navbar() {
     "p-2 rounded-full text-[#0F3D24] dark:text-gray-300 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-[#0A5C2E] dark:hover:text-[#1EB55E] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E]";
 
   return (
+    // The sticky wrapper always reserves the full-size header height (bar + 1px
+    // border), so shrinking the header never moves the page content below it.
+    // It ignores pointer events so the strip uncovered by the shrink stays clickable.
+    <div className="sticky top-0 z-40 h-[65px] xl:h-[77px] pointer-events-none">
     <header
-      className={`sticky top-0 z-40 w-full bg-white dark:bg-[#111F18] transition-shadow duration-200 border-b ${
-        isScrolled
-          ? "border-gray-200 dark:border-[#24382E] shadow-md"
-          : "border-gray-100 dark:border-[#24382E]/60 shadow-[0_2px_6px_-2px_rgba(0,0,0,0.06)]"
+      className={`pointer-events-auto w-full border-b transition-[background-color,box-shadow,border-color] ${SHRINK_TRANSITION} ${
+        compact
+          ? "bg-white/85 dark:bg-[#111F18]/85 backdrop-blur-md border-gray-200/80 dark:border-[#24382E] shadow-[0_8px_24px_-12px_rgba(15,61,36,0.28)]"
+          : "bg-white dark:bg-[#111F18] border-gray-100 dark:border-[#24382E]/60 shadow-[0_2px_6px_-2px_rgba(0,0,0,0.06)]"
       }`}
     >
       <nav
         aria-label="Main navigation"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 xl:h-[76px] flex items-center gap-3 min-w-0"
+        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-3 min-w-0 transition-[height] ${SHRINK_TRANSITION} ${
+          compact ? "h-14 xl:h-16" : "h-16 xl:h-[76px]"
+        }`}
       >
         {/* ── LEFT: Logo ─────────────────────────────────────────────────── */}
-        <div className="flex-shrink-0">
+        <div
+          className={`flex-shrink-0 origin-left rtl:origin-right transition-transform ${SHRINK_TRANSITION} ${
+            compact ? "scale-[0.86]" : ""
+          }`}
+        >
           {/* Very narrow phones (<360px) keep the compact size so nothing overflows */}
           <span className="flex min-[360px]:hidden">
             <Logo size="sm" showTagline={false} />
@@ -332,7 +360,11 @@ export function Navbar() {
         </div>
 
         {/* ── RIGHT (desktop): Location | Lang, Theme | Login, Sign Up ────── */}
-        <div className="hidden xl:flex items-center gap-2 flex-shrink-0">
+        <div
+          className={`hidden xl:flex items-center gap-2 flex-shrink-0 origin-right rtl:origin-left transition-transform ${SHRINK_TRANSITION} ${
+            compact ? "scale-[0.92]" : ""
+          }`}
+        >
           <LocationSelector align="left" />
 
           {/* Language picker (compact) */}
@@ -391,7 +423,11 @@ export function Navbar() {
         </div>
 
         {/* ── RIGHT (mobile/tablet): Location, auth (md+), theme, hamburger ── */}
-        <div className="flex xl:hidden items-center gap-1.5 sm:gap-2 ml-auto min-w-0">
+        <div
+          className={`flex xl:hidden items-center gap-1.5 sm:gap-2 ml-auto min-w-0 origin-right rtl:origin-left transition-transform ${SHRINK_TRANSITION} ${
+            compact ? "scale-[0.92]" : ""
+          }`}
+        >
           <LocationSelector align="right" />
 
           <Link href="/login" className={`hidden md:inline-flex ${LOGIN_CLS} !h-9 !px-4`}>
@@ -420,7 +456,7 @@ export function Navbar() {
 
       {/* ── MOBILE / TABLET DRAWER ────────────────────────────────────────── */}
       {mobileOpen && (
-        <div className="xl:hidden border-t border-gray-100 dark:border-[#24382E] bg-white dark:bg-[#111F18] shadow-lg max-h-[calc(100vh-64px)] overflow-y-auto overscroll-contain">
+        <div className="xl:hidden border-t border-gray-100 dark:border-[#24382E] bg-white dark:bg-[#111F18] shadow-lg max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1">
             <Link href="/" onClick={() => setMobileOpen(false)} className={mobileLinkCls("/")}>
               Home
@@ -529,6 +565,7 @@ export function Navbar() {
         </div>
       )}
     </header>
+    </div>
   );
 }
 
