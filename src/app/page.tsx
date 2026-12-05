@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -8,15 +9,10 @@ import {
   MapPin,
   CheckCircle2,
   ArrowRight,
-  Zap,
-  Wrench,
-  Wind,
-  Hammer,
-  Sun,
-  Paintbrush,
-  Tv,
   BadgeCheck,
   ChevronDown,
+  Star,
+  Users,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { HeroAISearch } from "@/components/search/HeroAISearch";
@@ -32,76 +28,96 @@ export default function HomePage() {
   const { t } = useLanguage();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Counts, prices and featured providers come from the database — the same
-  // provider data the Services page lists.
+  // Counts, prices and providers all come from the database — the same
+  // provider data the Services page lists. Photos live in /public/services/.
   const { catalog } = useCatalog();
   const [featured, setFeatured] = useState<ProviderProfile[] | null>(null);
+  const [approved, setApproved] = useState<ProviderProfile[] | null>(null);
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     apiGet<ProviderProfile[]>("/api/providers?featured=3")
       .then(setFeatured)
       .catch(() => setFeatured([]));
+    // Approved providers only (RLS + listApprovedProviders); used for the
+    // per-category rating and the top-rated provider shown on each card.
+    apiGet<ProviderProfile[]>("/api/providers")
+      .then(setApproved)
+      .catch(() => setApproved([]));
   }, []);
 
   const categoryStats = new Map(catalog?.categories.map((c) => [c.id, c]) ?? []);
   const verifiedTotal = catalog?.verifiedProviderTotal;
+  const providersLoaded = approved !== null;
+
+  const categoryRatings: Record<string, { rating: number; reviews: number }> = {};
+  const topProviders: Record<string, ProviderProfile> = {};
+  {
+    const sums: Record<string, { weighted: number; reviews: number }> = {};
+    for (const p of approved ?? []) {
+      if (p.verificationStatus !== "approved") continue;
+      const best = topProviders[p.category];
+      if (!best || p.rating > best.rating || (p.rating === best.rating && p.reviewCount > best.reviewCount)) {
+        topProviders[p.category] = p;
+      }
+      if (!p.reviewCount) continue;
+      const s = (sums[p.category] ??= { weighted: 0, reviews: 0 });
+      s.weighted += p.rating * p.reviewCount;
+      s.reviews += p.reviewCount;
+    }
+    for (const [cat, s] of Object.entries(sums)) {
+      categoryRatings[cat] = { rating: Math.round((s.weighted / s.reviews) * 10) / 10, reviews: s.reviews };
+    }
+  }
 
   const categories = [
     {
       id: "electrician",
       name: "Electrician",
-      nameUrdu: "الیکٹریشن",
-      icon: Zap,
-      tasks: ["Breaker Tripping", "Wiring & Sockets", "UPS & Solar Fix"],
+      image: "/services/electrician.webp",
+      alt: "Electrician in a hard hat testing a wall-mounted electrical meter",
     },
     {
       id: "plumber",
       name: "Plumbing & Sanitary",
-      nameUrdu: "پلمبر",
-      icon: Wrench,
-      tasks: ["Concealed Leakage", "Geyser Setup", "Water Motor"],
+      image: "/services/plumber.webp",
+      alt: "Plumber fixing pipe fittings under a sink",
     },
     {
       id: "ac-technician",
       name: "AC & Refrigeration",
-      nameUrdu: "اے سی ٹیکنیشن",
-      icon: Wind,
-      tasks: ["Inverter Gas Refill", "Deep Chemical Wash", "Compressor Check"],
+      image: "/services/ac-technician.webp",
+      alt: "AC technician servicing an outdoor air-conditioning unit with a gas gauge",
     },
     {
       id: "carpenter",
       name: "Carpenter & Wood",
-      nameUrdu: "بڑھئی / کارپینٹر",
-      icon: Hammer,
-      tasks: ["Door Locks", "Kitchen Cabinets", "Wood Lacquer"],
+      image: "/services/carpenter.webp",
+      alt: "Carpenter sanding a wooden panel with an orbital sander",
     },
     {
       id: "solar",
       name: "Solar & Inverter",
-      nameUrdu: "سولر اور انورٹر",
-      icon: Sun,
-      tasks: ["Net Metering", "Hybrid Setup", "Battery Diagnostics"],
+      image: "/services/solar.webp",
+      alt: "Installer fitting a solar panel on a residential roof",
     },
     {
       id: "painter",
       name: "Painter & Finisher",
-      nameUrdu: "پینٹر",
-      icon: Paintbrush,
-      tasks: ["Wall Putty", "Moisture / Seelan", "Room Paint"],
+      image: "/services/painter.webp",
+      alt: "Painter rolling yellow paint onto an interior wall",
     },
     {
       id: "cleaning",
       name: "Deep Cleaning",
-      nameUrdu: "صفائی کی خدمات",
-      icon: Sparkles,
-      tasks: ["Water Tank Wash", "Sofa Extraction", "Post Paint Scrub"],
+      image: "/services/cleaning.webp",
+      alt: "Cleaner mopping the floor of a bright living room",
     },
     {
       id: "appliance",
       name: "Appliance Repair",
-      nameUrdu: "گھریلو سامان کی مرمت",
-      icon: Tv,
-      tasks: ["Washing Machine", "Microwave Oven", "Refrigerator"],
+      image: "/services/appliance.webp",
+      alt: "Technician with gloves working inside a washing machine drum",
     },
   ];
 
@@ -289,61 +305,120 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 gap-5 min-[540px]:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {categories.map((cat) => {
-            const Icon = cat.icon;
+            const stats = categoryRatings[cat.id];
+            const provider = topProviders[cat.id];
+            const dbCategory = categoryStats.get(cat.id);
+            // First name from the provider's public display name; business name only as a fallback.
+            const firstName = provider
+              ? provider.displayName.trim().split(/\s+/)[0] || provider.businessName.split(/\s+/)[0]
+              : "";
+            const initials = firstName.charAt(0).toUpperCase();
+            const showAvatar = !!provider?.avatar && !brokenAvatars[provider.id];
             return (
               <Link
                 key={cat.id}
                 href={`/services?cat=${cat.id}`}
-                className="group p-5 rounded-3xl border border-[#D8E4DC] dark:border-[#24382E] bg-white dark:bg-[#111F18] hover:border-emerald-500 hover:shadow-cardHover transition-all space-y-4 flex flex-col justify-between"
+                aria-label={`View ${cat.name} details`}
+                className="group flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#D1D5DB] hover:shadow-[0_18px_36px_-20px_rgba(15,23,42,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:border-[#24382E] dark:bg-[#111F18] dark:hover:border-[#2F4A3D]"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-[#0A5C2E] dark:text-[#1EB55E] group-hover:bg-[#0A5C2E] group-hover:text-white transition-colors flex items-center justify-center">
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F7FAF8] dark:bg-[#0B1410] border border-[#D8E4DC] dark:border-[#24382E] text-[#3E4F47] dark:text-[#B8C9C0]">
-                      {(() => {
-                        const n = categoryStats.get(cat.id)?.providerCount;
-                        if (n === undefined) return `… ${t.categories.providersCount}`;
-                        return pluralize(n, t.categories.providerCountOne, t.categories.providersCount);
-                      })()}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="font-heading font-bold text-base text-[#151515] dark:text-[#F2F7F4] group-hover:text-[#0A5C2E] dark:group-hover:text-[#1EB55E] transition-colors">
-                      {cat.name}
-                    </h3>
-                    <div className="text-xs text-[#3E4F47] dark:text-[#B8C9C0] font-urdu">
-                      {cat.nameUrdu}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1">
-                    {cat.tasks.map((task, idx) => (
-                      <span
-                        key={idx}
-                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#F0F5F2] dark:bg-[#182C22] text-[#3E4F47] dark:text-[#B8C9C0]"
-                      >
-                        {task}
-                      </span>
-                    ))}
-                  </div>
+                {/* Photo (16:9) */}
+                <div className="relative aspect-video overflow-hidden rounded-xl bg-[#EEF3F0] dark:bg-[#0B1410]">
+                  <Image
+                    src={cat.image}
+                    alt={cat.alt}
+                    fill
+                    sizes="(min-width: 1024px) 384px, (min-width: 540px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                  />
+                  <span className="absolute end-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0A5C2E] shadow-sm dark:bg-[#0B1410]/90 dark:text-[#5FD9A3]">
+                    {dbCategory === undefined
+                      ? `… ${t.categories.providersCount}`
+                      : pluralize(dbCategory.providerCount, t.categories.providerCountOne, t.categories.providersCount)}
+                  </span>
                 </div>
 
-                <div className="pt-3 border-t border-[#D8E4DC] dark:border-[#24382E] flex items-center justify-between text-xs">
-                  <div>
-                    <span className="text-[#3E4F47] dark:text-[#B8C9C0]">
-                      {t.categories.startsFrom}{" "}
-                    </span>
-                    <strong className="text-[#151515] dark:text-[#F2F7F4]">
-                      PKR {categoryStats.get(cat.id)?.basePricePkr.toLocaleString("en-PK") ?? "…"}
-                    </strong>
+                <div className="flex flex-1 flex-col px-1 pb-1 pt-4">
+                  <h3 className="font-heading text-[17px] font-semibold text-[#151515] dark:text-[#F2F7F4]">
+                    {cat.name}
+                  </h3>
+
+                  {/* Provider row: top-rated verified provider in this category (real data only) */}
+                  <div className="mt-3 flex min-h-[44px] items-center gap-3 border-y border-[#F0F2F1] py-2.5 dark:border-[#1D3027]">
+                    {provider ? (
+                      <>
+                        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E7F3EC] text-sm font-bold text-[#0A5C2E] ring-2 ring-white shadow-[0_2px_6px_rgba(15,23,42,0.12)] dark:bg-[#1FA971]/15 dark:text-[#5FD9A3] dark:ring-[#111F18]">
+                          {showAvatar ? (
+                            <Image
+                              src={provider.avatar as string}
+                              alt=""
+                              fill
+                              sizes="44px"
+                              unoptimized
+                              className="object-cover"
+                              onError={() => setBrokenAvatars((b) => ({ ...b, [provider.id]: true }))}
+                            />
+                          ) : (
+                            <span aria-hidden="true">{initials}</span>
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#151515] dark:text-[#F2F7F4]">
+                            {firstName}
+                          </p>
+                          <p className="text-xs text-[#6B7280] dark:text-[#9DB3AB]">Verified Professional</p>
+                        </div>
+                        <BadgeCheck
+                          className="h-5 w-5 shrink-0 fill-[#0A5C2E] text-white dark:fill-[#1EB55E] dark:text-[#111F18]"
+                          aria-label="Verified"
+                        />
+                      </>
+                    ) : providersLoaded ? (
+                      <>
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-[#D1D5DB] text-[#9CA3AF] dark:border-[#2F4A3D] dark:text-[#5B736C]">
+                          <Users className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[#3E4F47] dark:text-[#B8C9C0]">No verified provider yet</p>
+                          <p className="text-xs text-[#6B7280] dark:text-[#9DB3AB]">Request quotes to get matched</p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-[#EEF3F0] dark:bg-[#1A2C23]" />
+                        <div className="flex-1 space-y-1.5">
+                          <span className="block h-3 w-2/3 animate-pulse rounded bg-[#EEF3F0] dark:bg-[#1A2C23]" />
+                          <span className="block h-2.5 w-1/3 animate-pulse rounded bg-[#EEF3F0] dark:bg-[#1A2C23]" />
+                        </div>
+                      </>
+                    )}
                   </div>
-                  <span className="font-bold text-[#0A5C2E] dark:text-[#1EB55E] group-hover:translate-x-1 transition-transform">
-                    &rarr;
+
+                  {/* Rating: only real, verified-provider data */}
+                  <div className="mt-2.5 flex min-h-[20px] items-center gap-1.5 text-sm">
+                    {stats ? (
+                      <>
+                        <Star className="h-4 w-4 fill-[#F5A524] text-[#F5A524]" aria-hidden="true" />
+                        <span className="font-semibold text-[#151515] dark:text-[#F2F7F4]">{stats.rating.toFixed(1)}</span>
+                        <span className="text-[#6B7280] dark:text-[#9DB3AB]">
+                          ({stats.reviews} {stats.reviews === 1 ? "review" : "reviews"})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[#6B7280] dark:text-[#9DB3AB]">No reviews yet</span>
+                    )}
+                  </div>
+
+                  <p className="mt-2.5 text-[15px] text-[#3E4F47] dark:text-[#B8C9C0]">
+                    {t.categories.startsFrom}{" "}
+                    <strong className="font-bold text-[#0A5C2E] dark:text-[#1EB55E]">PKR {dbCategory?.basePricePkr.toLocaleString("en-PK") ?? "…"}
+                    </strong>
+                  </p>
+
+                  <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#0A5C2E] px-4 py-2 text-sm font-semibold text-white transition-colors group-hover:bg-[#064A25]">
+                    View Details
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden="true" />
                   </span>
                 </div>
               </Link>
