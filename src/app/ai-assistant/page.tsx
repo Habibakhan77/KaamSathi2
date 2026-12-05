@@ -18,6 +18,7 @@ import {
   Star,
   RefreshCw,
 } from "lucide-react";
+import { ReviewSummary } from "@/components/common/ReviewSummary";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { AIParseResponse } from "@/lib/ai/nlp-parser";
 import { ProviderMatchResult } from "@/lib/ai/matcher";
@@ -255,11 +256,7 @@ export default function AIAssistantPage() {
                           {provider.businessName}
                         </h5>
                         <div className="text-xs text-[#3E4F47] dark:text-[#B8C9C0] flex items-center gap-1 mt-0.5">
-                          <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                          <strong className="text-amber-700 dark:text-amber-400">
-                            {provider.rating}
-                          </strong>
-                          <span>({provider.reviewCount} reviews)</span>
+                          <ReviewSummary rating={provider.rating} reviewCount={provider.reviewCount} />
                         </div>
                       </div>
 

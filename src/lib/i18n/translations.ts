@@ -67,6 +67,7 @@ export interface TranslationDictionary {
     viewAll: string;
     startsFrom: string;
     providersCount: string;
+    providerCountOne: string;
   };
   cta: {
     providerTitle: string;
@@ -131,7 +132,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       aiMatch: "AI Smart Matching",
       aiMatchDesc: "Algorithm matches by skill, proximity, rating, and availability.",
       local: "Local Swat Coverage",
-      localDesc: "Serving Mingora, Saidu Sharif, Kanju, Barikot, and Madyan.",
+      localDesc: "Serving every tehsil and town across Swat District.",
       safe: "Transparent Pricing",
       safeDesc: "Side-by-side quote comparison. Pay after job satisfaction.",
     },
@@ -155,11 +156,12 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       viewAll: "Explore All Categories",
       startsFrom: "Starts from",
       providersCount: "verified ustads",
+      providerCountOne: "verified ustad",
     },
     cta: {
       providerTitle: "Are you a skilled technician or artisan in Swat?",
       providerSubtitle:
-        "Join KaamSaathi to get direct job requests in Mingora, Saidu Sharif, and Kanju with zero middleman exploitation.",
+        "Join KaamSaathi to get direct job requests from customers across all of Swat with zero middleman exploitation.",
       providerBtn: "Register as a Provider",
       guaranteeText: "Requires valid CNIC and vocational certificate or trade reference.",
     },
@@ -219,7 +221,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       aiMatch: "مصنوعی ذہانت سے درست ملاپ",
       aiMatchDesc: "الگورتھم فاصلے، ریٹنگ، مہارت اور دستیابی کے مطابق استاد تجویز کرتا ہے۔",
       local: "سوات کے تمام علاقوں میں کوریج",
-      localDesc: "مینگورہ، سیدو شریف، کانجو، بریکوٹ اور مدین کے لیے خصوصی سروس۔",
+      localDesc: "پورے ضلع سوات کے ہر علاقے کے لیے سروس۔",
       safe: "شفاف اور پیشگی ریٹ",
       safeDesc: "ایک سے زائد پیشکشوں کا موازنہ کریں۔ تسلی بخش کام کے بعد ادائیگی کریں۔",
     },
@@ -243,6 +245,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       viewAll: "تمام شعبہ جات دیکھیں",
       startsFrom: "ابتدائی قیمت",
       providersCount: "تصدیق شدہ استاد",
+      providerCountOne: "تصدیق شدہ استاد",
     },
     cta: {
       providerTitle: "کیا آپ سوات میں ایک ہنر مند استاد ہیں؟",
@@ -307,7 +310,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       aiMatch: "د AI هوښیار انتخاب",
       aiMatchDesc: "سیسټم ستاسو د سیمې او د استاد د ریټینګ له مخې غوره کس ټاکي.",
       local: "د سوات بشپړ پوښښ",
-      localDesc: "مینګوره، سیدو شریف، کانجو، بریکوټ او مدین لپاره چمتو.",
+      localDesc: "د ټول سوات ضلعې هرې سیمې لپاره چمتو.",
       safe: "ښکاره او شفاف قېمتونه",
       safeDesc: "د بیو پرتله کول او د کار له ډاډ وروسته پیسې ورکول.",
     },
@@ -331,6 +334,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       viewAll: "ټولې څانګې وګورئ",
       startsFrom: "پیل له",
       providersCount: "باوري استادان",
+      providerCountOne: "باوري استاد",
     },
     cta: {
       providerTitle: "ایا تاسو په سوات کې تکړه استاد یاست؟",
@@ -396,7 +400,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       aiMatch: "AI Smart Matching",
       aiMatchDesc: "Algorithm aap ke area aur masle ke mutabiq behtareen ustad dhoondhta hai.",
       local: "Swat Coverage",
-      localDesc: "Mingora, Saidu Sharif, Kanju, Barikot aur Madyan ke liye tayyar.",
+      localDesc: "Poore Swat District ke har tehsil aur gaon ke liye tayyar.",
       safe: "Transparent Pricing",
       safeDesc: "Multiple quotes compare karein. Tasalli bakhsh kaam ke baad payment karein.",
     },
@@ -420,6 +424,7 @@ export const translations: Record<SupportedLanguage, TranslationDictionary> = {
       viewAll: "Tamam Categories Dekhein",
       startsFrom: "Shuruat",
       providersCount: "verified ustads",
+      providerCountOne: "verified ustad",
     },
     cta: {
       providerTitle: "Kya aap Swat ke hunarmand ustad hain?",

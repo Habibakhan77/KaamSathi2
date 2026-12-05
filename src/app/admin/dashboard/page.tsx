@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   ShieldAlert,
@@ -16,6 +16,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { VerificationRequest, FraudFlag, Complaint } from "@/lib/types";
+import type { AdminOverview } from "@/lib/supabase/queries/admin";
+import { apiGet, apiSend } from "@/lib/api/client";
+import { useMe } from "@/lib/api/hooks";
 
 export default function AdminDashboardPage() {
   const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
@@ -24,100 +27,78 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<"verifications" | "fraud" | "complaints">("verifications");
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadAdminData() {
-      // Mock admin data
-      setVerifications([
-        {
-          id: "verif-req-02",
-          providerProfileId: "prov-prof-05",
-          providerName: "Tariq Mehmood",
-          cnicFrontUrl: "/mock-docs/cnic-front-5.jpg",
-          cnicBackUrl: "/mock-docs/cnic-back-5.jpg",
-          cnicNumber: "15602-4455667-9",
-          skillProofUrl: "/mock-docs/solar-cert-tariq.pdf",
-          status: "pending",
-          submittedAt: "2024-10-28T16:20:00Z",
-          reviewedAt: null,
-          reviewedBy: null,
-          adminNotes: null,
-        },
-        {
-          id: "verif-req-01",
-          providerProfileId: "prov-prof-01",
-          providerName: "Rashid Khan",
-          cnicFrontUrl: "/mock-docs/cnic-front-1.jpg",
-          cnicBackUrl: "/mock-docs/cnic-back-1.jpg",
-          cnicNumber: "15602-1234567-1",
-          skillProofUrl: "/mock-docs/vti-certificate-rashid.pdf",
-          status: "approved",
-          submittedAt: "2024-09-03T10:00:00Z",
-          reviewedAt: "2024-09-04T12:00:00Z",
-          reviewedBy: "admin@kaamsaathi.pk",
-          adminNotes: "VTI Swat electrician diploma verified. CNIC photo matched with NADRA format standards.",
-        },
-      ]);
+  const [counts, setCounts] = useState({ registeredUsers: 0, verifiedProviders: 0, pendingVerifications: 0 });
+  const { me, error: meError } = useMe({ role: "admin" });
 
-      setFraudFlags([
-        {
-          id: "frd-01",
-          providerId: "usr-prov-99",
-          severity: "high",
-          flagType: "duplicate_cnic",
-          description: "Duplicate CNIC 15602-1234567-1 detected during application. Matches existing verified provider Rashid Khan.",
-          status: "blocked",
-          flaggedAt: "2024-10-25T11:02:00Z",
-        },
-        {
-          id: "frd-02",
-          providerId: "usr-prov-02",
-          severity: "low",
-          flagType: "abnormal_pricing_deviation",
-          description: "Quotation of PKR 8,500 submitted for routine AC washing is 340% higher than Swat area benchmark (PKR 1,200).",
-          status: "reviewed",
-          flaggedAt: "2024-10-20T14:10:00Z",
-        },
-      ]);
-
-      setComplaints([
-        {
-          id: "cmp-01",
-          bookingId: "bk-past-01",
-          customerId: "usr-cust-01",
-          providerId: "usr-prov-03",
-          subject: "Minor water drop around teflon tape joint",
-          description: "Customer reported slight moisture leak on kitchen tap joint. Requesting technician re-tightening under warranty.",
-          status: "resolved",
-          adminNotes: "Technician revisited and applied fresh teflon tape at zero extra cost. Customer confirmed satisfied.",
-          createdAt: "2024-10-17T08:00:00Z",
-          resolvedAt: "2024-10-18T11:00:00Z",
-        },
-      ]);
-
-      setIsLoading(false);
-    }
-    loadAdminData();
+  const applyOverview = useCallback((o: AdminOverview) => {
+    setVerifications(o.verifications);
+    setFraudFlags(o.fraudFlags);
+    setComplaints(o.complaints);
+    setCounts({
+      registeredUsers: o.registeredUsers,
+      verifiedProviders: o.verifiedProviders,
+      pendingVerifications: o.pendingVerifications,
+    });
   }, []);
 
-  const handleApproveVerification = (id: string) => {
-    setVerifications((prev) =>
-      prev.map((v) => (v.id === id ? { ...v, status: "approved" } : v))
-    );
-    alert("Provider verified! The verified green badge has been assigned.");
+  const loadAdminData = useCallback(async () => {
+    try {
+      applyOverview(await apiGet<AdminOverview>("/api/admin"));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [applyOverview]);
+
+  useEffect(() => {
+    if (me?.user?.role === "admin") loadAdminData();
+  }, [me, loadAdminData]);
+
+  const handleApproveVerification = async (id: string) => {
+    try {
+      await apiSend("/api/providers", "PATCH", { action: "review_verification", requestId: id, status: "approved" });
+      await loadAdminData();
+      alert("Provider verified! The verified green badge has been assigned.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not approve this provider.");
+    }
   };
 
-  const handleRejectVerification = (id: string) => {
+  const handleRejectVerification = async (id: string) => {
     const reason = prompt("Enter rejection reason for the technician:", "CNIC image blurry or invalid skill document.");
-    if (reason) {
-      setVerifications((prev) =>
-        prev.map((v) => (v.id === id ? { ...v, status: "rejected", adminNotes: reason } : v))
-      );
+    if (!reason) return;
+    try {
+      await apiSend("/api/providers", "PATCH", {
+        action: "review_verification",
+        requestId: id,
+        status: "rejected",
+        adminNotes: reason,
+      });
+      await loadAdminData();
       alert("Application marked rejected with audit explanation.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not reject this application.");
+    }
+  };
+
+  const handleFraudAction = async (flagId: string, status: "reviewed" | "blocked") => {
+    try {
+      applyOverview(await apiSend<AdminOverview>("/api/admin", "PATCH", { action: "fraud_status", flagId, status }));
+      alert(status === "blocked" ? "Provider associated with this flag has been suspended." : "Fraud flag dismissed by administrator.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not update this flag.");
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {meError && (
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-medium">
+          {meError}
+        </div>
+      )}
+
       {/* Admin Header */}
       <div className="rounded-3xl border border-[#D8E4DC] dark:border-[#24382E] bg-white dark:bg-[#111F18] p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -154,17 +135,17 @@ export default function AdminDashboardPage() {
         <div className="p-5 rounded-3xl bg-white dark:bg-[#111F18] border border-[#D8E4DC] dark:border-[#24382E] shadow-sm space-y-1">
           <span className="text-xs text-[#3E4F47] dark:text-[#B8C9C0]">Registered Users</span>
           <div className="text-2xl font-black text-[#151515] dark:text-[#F2F7F4]">
-            48 Users
+            {counts.registeredUsers} Users
           </div>
           <span className="text-[11px] text-[#3E4F47] dark:text-[#B8C9C0]">
-            Demo Pilot Data (Customers &amp; Ustads)
+            Customers, Ustads &amp; admins
           </span>
         </div>
 
         <div className="p-5 rounded-3xl bg-white dark:bg-[#111F18] border border-[#D8E4DC] dark:border-[#24382E] shadow-sm space-y-1">
           <span className="text-xs text-[#3E4F47] dark:text-[#B8C9C0]">Verified Ustads</span>
           <div className="text-2xl font-black text-[#0A5C2E] dark:text-[#1EB55E]">
-            32 Verified
+            {counts.verifiedProviders} Verified
           </div>
           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
             CNIC + VTI Audited
@@ -174,7 +155,7 @@ export default function AdminDashboardPage() {
         <div className="p-5 rounded-3xl bg-white dark:bg-[#111F18] border border-[#D8E4DC] dark:border-[#24382E] shadow-sm space-y-1">
           <span className="text-xs text-[#3E4F47] dark:text-[#B8C9C0]">Pending Audits</span>
           <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
-            {verifications.filter((v) => v.status === "pending").length} Pending
+            {counts.pendingVerifications} Pending
           </div>
           <span className="text-[11px] text-amber-700 dark:text-amber-300 font-bold">
             Action required
@@ -324,13 +305,13 @@ export default function AdminDashboardPage() {
                 </p>
                 <div className="pt-2 flex justify-end gap-2">
                   <button
-                    onClick={() => alert(`Fraud flag ${flag.id} dismissed by administrator.`)}
+                    onClick={() => handleFraudAction(flag.id, "reviewed")}
                     className="px-3 py-1.5 rounded-xl border border-red-300 text-red-700 font-bold text-[11px]"
                   >
                     Dismiss Flag
                   </button>
                   <button
-                    onClick={() => alert(`Provider associated with flag ${flag.id} suspended.`)}
+                    onClick={() => handleFraudAction(flag.id, "blocked")}
                     className="px-3 py-1.5 rounded-xl bg-red-600 text-white font-extrabold text-[11px]"
                   >
                     Confirm Suspension

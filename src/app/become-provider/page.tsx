@@ -39,7 +39,7 @@ export default function BecomeProviderPage() {
           Grow Your Trade Business in Swat
         </h1>
         <p className="text-xs sm:text-sm text-[#3E4F47] dark:text-[#B8C9C0]">
-          Connect directly with verified households in Mingora, Saidu Sharif, and Kanju. Keep 100% of your
+          Connect directly with verified households across all of Swat. Keep 100% of your
           agreed quotation on standard jobs with zero middleman exploitation.
         </p>
       </div>

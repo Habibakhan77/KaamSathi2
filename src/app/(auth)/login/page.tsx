@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 
+const DEMO_PASSWORD = "password123";
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("password123");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +68,12 @@ export default function LoginPage() {
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "login", email: emailToUse }),
+        body: JSON.stringify({
+          action: "login",
+          email: emailToUse,
+          // Demo buttons use the seeded demo password (supabase/seed/demo.ts).
+          password: loginEmail ? DEMO_PASSWORD : password,
+        }),
       });
 
       const data = await res.json();
@@ -75,16 +82,11 @@ export default function LoginPage() {
         return;
       }
 
-      // Store current user in localStorage for client-side role resolution
-      localStorage.setItem("kaamsaathi_user", JSON.stringify(data.user));
-      if (data.providerProfile) {
-        localStorage.setItem(
-          "kaamsaathi_provider_profile",
-          JSON.stringify(data.providerProfile)
-        );
-      }
-
-      if (targetRoute) {
+      // The session is stored in a secure cookie by the server; nothing to keep here.
+      const next = new URLSearchParams(window.location.search).get("next");
+      if (next && next.startsWith("/") && !next.startsWith("//")) {
+        router.push(next);
+      } else if (targetRoute) {
         router.push(targetRoute);
       } else if (data.user.role === "admin") {
         router.push("/admin/dashboard");

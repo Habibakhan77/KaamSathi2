@@ -47,7 +47,7 @@ const LANGUAGES: { code: SupportedLanguage; native: string }[] = [
   { code: "roman_ur", native: "Roman Urdu" },
 ];
 
-/** "Swat" (default, whole district) first, then the 12 local areas. */
+/** "Swat" (default, whole district) first, then the 13 local areas. */
 const LOCATION_OPTIONS: SelectedLocation[] = [DEFAULT_REGION, ...SWAT_AREAS];
 
 // Header palette (kept local so the reference look is easy to tweak)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { listApprovedProviders } from "@/lib/supabase/queries";
 import { rankProviders } from "@/lib/ai/matcher";
 
 const matchInputSchema = z.object({
@@ -23,8 +24,8 @@ export async function POST(req: NextRequest) {
 
     const { category, location, urgency, keywords } = validation.data;
 
-    // Get all providers
-    const allProviders = await db.getProviderProfiles();
+    // Approved providers from the database (RLS only exposes approved ones publicly)
+    const allProviders = await listApprovedProviders(createSupabaseServerClient());
 
     // Rank matching providers
     const rankedMatches = rankProviders(allProviders, {

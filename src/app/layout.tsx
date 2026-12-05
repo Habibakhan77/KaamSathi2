@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: "KaamSaathi | AI-Powered Verified Local Services Marketplace for Pakistan",
   description:
-    "Har kaam ke liye, aik bharosemand saathi. Pakistan's first AI-powered marketplace connecting households with verified electricians, plumbers, AC technicians, and carpenters in Swat (Mingora, Saidu Sharif, Kanju). BS Software Engineering capstone project at University of Swat.",
+    "Har kaam ke liye, aik bharosemand saathi. Pakistan's first AI-powered marketplace connecting households with verified electricians, plumbers, AC technicians, and carpenters across Swat. BS Software Engineering capstone project at University of Swat.",
   keywords: [
     "KaamSaathi",
     "Swat Local Services",

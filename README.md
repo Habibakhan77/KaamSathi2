@@ -21,37 +21,65 @@ The platform bridges local households with government CNIC-audited and skill-ver
 
 ---
 
-## 🚀 Quick Start (Zero Config / Mock Mode)
+## 🚀 Quick Start (Supabase)
 
-The project runs completely offline with **zero API keys required** by default.
+All data (users, providers, categories, areas, jobs, quotes, bookings, reviews) lives in Supabase PostgreSQL, protected by Row Level Security.
 
 ### 1. Prerequisites
 - Node.js 20+ (LTS) & npm
-- Git
+- A Supabase project (free tier is fine)
 
-### 2. Installation & Running
+### 2. Environment
+Copy `.env.example` to `.env.local` and fill in the values from **Supabase → Project Settings → API**.
+`.env.local` is git-ignored. The secret (service role) key is only read by `npm run seed:demo`; it is never used by the web app.
+
+### 3. Apply the database migrations (once)
+Run the four files in `supabase/migrations/` **in order**. Pick one option:
+
+**Option A: SQL Editor (no install)**
+1. Open your project at supabase.com → **SQL Editor** → **New query**.
+2. Paste the whole of `20261129000001_schema.sql` and click **Run**.
+3. Repeat for `…000002_functions.sql`, then `…000003_rls.sql`, then `…000004_seed_reference.sql`.
+4. Check under **Table Editor**: `categories` has 8 rows and `areas` has 13.
+
+**Option B: Supabase CLI**
 ```powershell
-# Clone or navigate to the project directory
-cd kaamsaathi
-
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
+npx supabase login
+npx supabase link --project-ref <your-project-ref>   # the part before .supabase.co
+npx supabase db push
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) in your web browser.
+### 4. Auth setting
+In **Authentication → Sign In / Providers → Email**, either turn **Confirm email** off (simplest for a demo) or leave it on. If it stays on, new users must click the link in their email before they can sign in.
+
+### 5. Demo data (optional; skip it for a real launch)
+```powershell
+npm run seed:demo              # creates the demo accounts, providers, jobs, quotes, bookings, reviews
+npm run seed:demo -- --remove  # deletes all demo accounts and their data
+```
+Re-running `seed:demo` resets the demo data; it never touches real users.
+
+### 6. Run
+```powershell
+npm install
+npm run dev
+```
+Visit [http://localhost:3000](http://localhost:3000).
+
+### Regenerating TypeScript types after a schema change
+```powershell
+npx supabase gen types typescript --project-id <your-project-ref> --schema public > src/lib/supabase/database.types.ts
+```
 
 ---
 
 ## 🔑 Demo Accounts (1-Click Login)
-Pre-seeded accounts are provided on the `/login` page for viva defense demonstration:
+Created by `npm run seed:demo` and shown as 1-click buttons on the `/login` page:
 
 | Role | Demo Email | Password | Preloaded Context |
 |---|---|---|---|
 | **Customer** | `customer@kaamsaathi.pk` | `password123` | Ahmad Jan, Mohallah Shahdara, Mingora. Has active electrical and AC requests. |
-| **Provider** | `provider@kaamsaathi.pk` | `password123` | Rashid Khan, Saidu Sharif. CNIC-verified electrician, 4.9 rating, 68 jobs. |
+| **Provider** | `provider@kaamsaathi.pk` | `password123` | Rashid Khan, Saidu Sharif. CNIC-verified electrician; rating and job count are computed from his reviews and bookings. |
 | **Admin** | `admin@kaamsaathi.pk` | `password123` | University of Swat Project Evaluation Team. Access to verification queue & fraud engine. |
 
 ---
@@ -84,8 +112,6 @@ Readability is strictly guaranteed across both light and dark themes via CSS sem
 ## 📁 Repository Structure
 ```
 kaamsaathi/
-├── data/
-│   └── mock-db.json            # Persisted seed dataset for Swat pilot
 ├── docs/                       # BSSE Viva Defense Deliverables
 │   ├── SRS_SUMMARY.md
 │   ├── ARCHITECTURE.md
@@ -97,10 +123,11 @@ kaamsaathi/
 ├── src/
 │   ├── app/                    # Next.js App Router (Landing, Services, Dashboards, APIs)
 │   ├── components/             # Reusable Logo, Navbar, Footer, AI Search, Job Tracker
-│   ├── lib/                    # Types, DB adapters, AI NLP matcher, i18n
+│   ├── lib/                    # Types, Supabase clients + typed queries, AI NLP matcher, i18n
 │   └── styles/globals.css      # WCAG AA semantic tokens
 ├── supabase/
-│   └── migrations/             # PostgreSQL tables + Row Level Security policies
+│   ├── migrations/             # Schema, functions, RLS policies, reference data (categories, 13 Swat areas, plans)
+│   └── seed/demo.ts            # Optional demo accounts & data (npm run seed:demo)
 └── tests/
     └── run-tests.js            # Automated integration & unit test suite
 ```

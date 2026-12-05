@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, Wrench, Mail, Phone, MapPin, Lock, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { useCatalog } from "@/lib/api/hooks";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -16,13 +17,17 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const swatAreas = ["Mingora", "Saidu Sharif", "Kanju", "Barikot", "Madyan", "Fizagat"];
+  // Areas come from the database (public.areas).
+  const { catalog } = useCatalog();
+  const swatAreas = catalog?.areas.map((a) => a.name) ?? [city];
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setNotice(null);
 
     try {
       const res = await fetch("/api/auth", {
@@ -35,6 +40,7 @@ export default function RegisterPage() {
           email,
           phone,
           city,
+          password,
         }),
       });
 
@@ -44,12 +50,9 @@ export default function RegisterPage() {
         return;
       }
 
-      localStorage.setItem("kaamsaathi_user", JSON.stringify(data.user));
-      if (data.providerProfile) {
-        localStorage.setItem(
-          "kaamsaathi_provider_profile",
-          JSON.stringify(data.providerProfile)
-        );
+      if (data.needsConfirmation) {
+        setNotice("Account created! Please check your email and click the confirmation link, then sign in.");
+        return;
       }
 
       if (role === "provider") {
@@ -110,6 +113,12 @@ export default function RegisterPage() {
           {error && (
             <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-medium">
               {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[#0A5C2E] dark:text-[#1EB55E] text-xs font-medium">
+              {notice}
             </div>
           )}
 

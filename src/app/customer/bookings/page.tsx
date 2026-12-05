@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { JobTracker } from "@/components/booking/JobTracker";
 import { Booking } from "@/lib/types";
+import { apiGet, apiSend } from "@/lib/api/client";
+import { useMe } from "@/lib/api/hooks";
 
 export default function CustomerBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -31,12 +33,13 @@ export default function CustomerBookingsPage() {
   const [complaintDesc, setComplaintDesc] = useState("");
   const [isSubmittingComplaint, setIsSubmittingComplaint] = useState(false);
 
+  const { me } = useMe({ role: "customer" });
+
   useEffect(() => {
+    if (!me?.user) return;
     async function loadBookings() {
       try {
-        const res = await fetch("/api/bookings?userId=usr-cust-01&role=customer");
-        const data = await res.json();
-        setBookings(Array.isArray(data) ? data : []);
+        setBookings(await apiGet<Booking[]>("/api/bookings"));
       } catch (err) {
         console.error(err);
       } finally {
@@ -44,7 +47,7 @@ export default function CustomerBookingsPage() {
       }
     }
     loadBookings();
-  }, []);
+  }, [me]);
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,9 +55,18 @@ export default function CustomerBookingsPage() {
 
     setIsSubmittingReview(true);
     try {
+      await apiSend("/api/reviews", "POST", {
+        bookingId: selectedBookingForReview.id,
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+      const reviewedId = selectedBookingForReview.id;
+      setBookings((prev) => prev.map((b) => (b.id === reviewedId ? { ...b, hasReview: true } : b)));
       alert("Thank you! Your verified rating and review has been posted on the provider profile.");
       setSelectedBookingForReview(null);
       setReviewComment("");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not post your review.");
     } finally {
       setIsSubmittingReview(false);
     }
@@ -66,10 +78,17 @@ export default function CustomerBookingsPage() {
 
     setIsSubmittingComplaint(true);
     try {
+      await apiSend("/api/complaints", "POST", {
+        bookingId: selectedBookingForComplaint.id,
+        subject: complaintSubject,
+        description: complaintDesc,
+      });
       alert("Dispute reported to University of Swat platform administrator. Case ID registered for review.");
       setSelectedBookingForComplaint(null);
       setComplaintSubject("");
       setComplaintDesc("");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not file your complaint.");
     } finally {
       setIsSubmittingComplaint(false);
     }
@@ -113,7 +132,7 @@ export default function CustomerBookingsPage() {
 
               {/* Action Toolbar for this Booking */}
               <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                {booking.currentStatus === "completed" && (
+                {booking.currentStatus === "completed" && !booking.hasReview && (
                   <button
                     onClick={() => setSelectedBookingForReview(booking)}
                     className="px-4 py-2 rounded-xl bg-[#F5A524] hover:bg-[#E0931B] text-[#151515] font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition-all"

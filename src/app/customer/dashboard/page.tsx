@@ -15,61 +15,29 @@ import {
   DollarSign,
 } from "lucide-react";
 import { JobTracker } from "@/components/booking/JobTracker";
-import { Booking, Quotation, ServiceRequest } from "@/lib/types";
+import { Booking, Quotation } from "@/lib/types";
+import { apiGet, apiSend, initials } from "@/lib/api/client";
+import { useMe } from "@/lib/api/hooks";
 
 export default function CustomerDashboardPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
-  const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null);
 
+  const { me, error: meError } = useMe({ role: "customer" });
+  const user = me?.user;
+
   useEffect(() => {
+    if (!user) return;
     async function loadCustomerData() {
       try {
-        const bkRes = await fetch("/api/bookings?userId=usr-cust-01&role=customer");
-        const bkData = await bkRes.json();
-        setBookings(Array.isArray(bkData) ? bkData : []);
-
-        // Load quotes on active requests
-        setQuotations([
-          {
-            id: "quot-01",
-            requestId: "req-01",
-            providerId: "usr-prov-02",
-            providerName: "Gulzar Ahmed (Swat Chill AC)",
-            providerRating: 4.8,
-            providerExperience: "7 years",
-            estimatedCost: 2200,
-            duration: "1.5 hours",
-            breakdown: [
-              { item: "Inspection & Gauge Diagnostics", cost: 600 },
-              { item: "Coil Wash & Terminal Tightening", cost: 800 },
-              { item: "R410 Refrigerant Top-up (up to 30 PSI)", cost: 800 },
-            ],
-            note: "Can visit today between 3 PM to 5 PM. 15-day service guarantee included.",
-            status: "pending",
-            createdAt: new Date().toISOString(),
-          },
-          {
-            id: "quot-03",
-            requestId: "req-01",
-            providerId: "usr-prov-01",
-            providerName: "Rashid Khan (Rashid Electric & AC)",
-            providerRating: 4.9,
-            providerExperience: "9 years",
-            estimatedCost: 1900,
-            duration: "1 hour",
-            breakdown: [
-              { item: "Compressor Capacitor Test", cost: 500 },
-              { item: "Pressure Leak Check", cost: 600 },
-              { item: "Gas Adjustment Labor", cost: 800 },
-            ],
-            note: "Available within 45 mins. Genuine parts brought directly from Nishat Chowk.",
-            status: "pending",
-            createdAt: new Date().toISOString(),
-          },
+        const [bk, qt] = await Promise.all([
+          apiGet<Booking[]>("/api/bookings"),
+          apiGet<Quotation[]>("/api/quotes"),
         ]);
+        setBookings(bk);
+        setQuotations(qt);
       } catch (err) {
         console.error(err);
       } finally {
@@ -77,28 +45,21 @@ export default function CustomerDashboardPage() {
       }
     }
     loadCustomerData();
-  }, []);
+  }, [user]);
 
   const handleAcceptQuotation = async (quoteId: string) => {
     setAcceptingQuoteId(quoteId);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "accept_quote",
-          quotationId: quoteId,
-        }),
+      const newBooking = await apiSend<Booking>("/api/bookings", "POST", {
+        action: "accept_quote",
+        quotationId: quoteId,
       });
-
-      if (res.ok) {
-        const newBooking = await res.json();
-        setBookings((prev) => [newBooking, ...prev]);
-        setQuotations((prev) => prev.filter((q) => q.id !== quoteId));
-        alert("Quotation accepted! The technician has been notified to proceed.");
-      }
-    } catch {
-      alert("Failed to accept quotation.");
+      setBookings((prev) => [newBooking, ...prev]);
+      // Accepting one quote closes the others on the same job.
+      setQuotations((prev) => prev.filter((q) => q.requestId !== newBooking.requestId));
+      alert("Quotation accepted! The technician has been notified to proceed.");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to accept quotation.");
     } finally {
       setAcceptingQuoteId(null);
     }
@@ -110,23 +71,30 @@ export default function CustomerDashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {meError && (
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-medium">
+          {meError}
+        </div>
+      )}
+
       {/* Top Banner */}
       <div className="rounded-3xl border border-[#D8E4DC] dark:border-[#24382E] bg-white dark:bg-[#111F18] p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-14 h-14 rounded-2xl bg-[#0A5C2E] text-white flex items-center justify-center font-heading font-black text-xl shadow-sm">
-            AJ
+            {initials(user?.fullName ?? "")}
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-heading font-extrabold text-xl text-[#151515] dark:text-[#F2F7F4]">
-                Ahmad Jan
+                {user?.fullName ?? "…"}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 text-xs font-bold">
-                Customer Demo Account
+                Customer Account
               </span>
             </div>
             <p className="text-xs text-[#3E4F47] dark:text-[#B8C9C0]">
-              Mohallah Shahdara, Mingora, Swat • 0345-9123456
+              {[user?.address, user?.city, "Swat"].filter(Boolean).join(", ")}
+              {user?.phone ? ` • ${user.phone}` : ""}
             </p>
           </div>
         </div>
@@ -183,9 +151,11 @@ export default function CustomerDashboardPage() {
               Compare technician pricing, itemized breakdowns, and reviews side-by-side.
             </p>
           </div>
-          <span className="text-xs text-amber-700 dark:text-amber-400 font-bold">
-            Job Request: Inverter AC Cooling Issue (Mingora)
-          </span>
+          {quotations[0] && (
+            <span className="text-xs text-amber-700 dark:text-amber-400 font-bold">
+              Job Request: {quotations[0].requestTitle} ({quotations[0].requestArea})
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -13,9 +13,13 @@ import {
   CheckCircle2,
   SlidersHorizontal,
 } from "lucide-react";
+import { ReviewSummary } from "@/components/common/ReviewSummary";
 import { ProviderProfile } from "@/lib/types";
 import { useLocation } from "@/lib/location/LocationContext";
-import { DEFAULT_REGION, SWAT_AREAS, isSameArea, isSwatArea } from "@/lib/location/swat-areas";
+import { DEFAULT_REGION, isSameArea, isSwatArea } from "@/lib/location/swat-areas";
+import { useCatalog } from "@/lib/api/hooks";
+import { apiGet } from "@/lib/api/client";
+import { pluralize } from "@/lib/format";
 
 export default function ServicesPage() {
   const [providers, setProviders] = useState<ProviderProfile[]>([]);
@@ -40,9 +44,7 @@ export default function ServicesPage() {
 
     async function loadProviders() {
       try {
-        const res = await fetch("/api/providers");
-        const data = await res.json();
-        setProviders(data);
+        setProviders(await apiGet<ProviderProfile[]>("/api/providers"));
       } catch (err) {
         console.error("Failed to load providers:", err);
       } finally {
@@ -52,17 +54,13 @@ export default function ServicesPage() {
     loadProviders();
   }, []);
 
+  // Categories and areas come from the database.
+  const { catalog } = useCatalog();
   const categories = [
     { id: "all", name: "All Categories" },
-    { id: "electrician", name: "Electrician" },
-    { id: "plumber", name: "Plumber" },
-    { id: "ac-technician", name: "AC Technician" },
-    { id: "carpenter", name: "Carpenter" },
-    { id: "solar", name: "Solar & Inverter" },
-    { id: "painter", name: "Painter" },
-    { id: "cleaning", name: "Deep Cleaning" },
-    { id: "appliance", name: "Appliance Repair" },
+    ...(catalog?.categories.map((c) => ({ id: c.id, name: c.name })) ?? []),
   ];
+  const areaOptions = catalog?.areas.map((a) => a.name) ?? [];
 
   const filtered = providers.filter((p) => {
     if (selectedCategory !== "all" && p.category !== selectedCategory) return false;
@@ -138,7 +136,7 @@ export default function ServicesPage() {
               className="px-3 py-2 rounded-xl border border-[#D8E4DC] dark:border-[#24382E] bg-white dark:bg-[#111F18] text-xs font-semibold text-[#151515] dark:text-[#F2F7F4] focus:outline-none"
             >
               <option value="all">All Swat Areas</option>
-              {SWAT_AREAS.map((a) => (
+              {areaOptions.map((a) => (
                 <option key={a} value={a}>
                   {a}
                 </option>
@@ -163,7 +161,7 @@ export default function ServicesPage() {
       {/* Provider Results Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between text-xs text-[#3E4F47] dark:text-[#B8C9C0]">
-          <span>Showing {filtered.length} professionals found</span>
+          <span>Showing {pluralize(filtered.length, "professional")}</span>
           <span className="italic">Swat Pilot Launch • Demo Profile Registry</span>
         </div>
 
@@ -224,16 +222,10 @@ export default function ServicesPage() {
                   </div>
 
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="flex items-center gap-1 font-bold text-amber-700 dark:text-amber-400">
-                      <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                      {p.rating}
-                    </span>
-                    <span className="text-[#3E4F47] dark:text-[#B8C9C0]">
-                      ({p.reviewCount} reviews)
-                    </span>
+                    <ReviewSummary rating={p.rating} reviewCount={p.reviewCount} />
                     <span>•</span>
                     <span className="text-[#3E4F47] dark:text-[#B8C9C0]">
-                      {p.experienceYears} yrs experience
+                      {pluralize(p.experienceYears, "yr")} experience
                     </span>
                   </div>
 

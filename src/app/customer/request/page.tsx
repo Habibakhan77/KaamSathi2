@@ -13,6 +13,8 @@ import {
   AlertTriangle,
   Zap,
 } from "lucide-react";
+import { apiSend } from "@/lib/api/client";
+import { useCatalog, useMe } from "@/lib/api/hooks";
 
 export default function NewRequestPage() {
   const router = useRouter();
@@ -23,10 +25,10 @@ export default function NewRequestPage() {
   const [description, setDescription] = useState("");
   const [urgency, setUrgency] = useState<"low" | "medium" | "high" | "emergency">("medium");
   const [location, setLocation] = useState("Mingora");
-  const [address, setAddress] = useState("Mohallah Shahdara, Mingora");
+  const [address, setAddress] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("Afternoon (2 PM - 5 PM)");
-  const [phone, setPhone] = useState("0345-9123456");
+  const [phone, setPhone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAiAutofilled, setIsAiAutofilled] = useState(false);
 
@@ -49,49 +51,49 @@ export default function NewRequestPage() {
     }
   }, []);
 
-  const categories = [
-    { id: "electrician", name: "Electrician" },
-    { id: "plumber", name: "Plumber & Sanitary" },
-    { id: "ac-technician", name: "AC Technician" },
-    { id: "carpenter", name: "Carpenter & Woodcraft" },
-    { id: "solar", name: "Solar & Inverter" },
-    { id: "painter", name: "Painter & Finisher" },
-    { id: "cleaning", name: "Deep Cleaning" },
-    { id: "appliance", name: "Appliance Repair" },
-  ];
+  // Categories and areas come from the database; contact details from the profile.
+  const { catalog } = useCatalog();
+  const { me } = useMe({ role: "customer" });
+  const categories = catalog?.categories.map((c) => ({ id: c.id, name: c.name })) ?? [];
+  const swatAreas = catalog?.areas.map((a) => a.name) ?? [location];
 
-  const swatAreas = ["Mingora", "Saidu Sharif", "Kanju", "Barikot", "Madyan", "Fizagat"];
+  // "Swat" (whole district) or an unknown name is not a postable area: fall back
+  // to the first real area so the dropdown and the submitted value agree.
+  useEffect(() => {
+    const names = catalog?.areas.map((a) => a.name);
+    if (!names?.length) return;
+    setLocation((loc) => names.find((n) => n.toLowerCase() === loc.toLowerCase()) ?? names[0]);
+  }, [catalog]);
+
+  useEffect(() => {
+    const user = me?.user;
+    if (!user) return;
+    setPhone((p) => p || user.phone);
+    setAddress((a) => a || user.address || "");
+    // Default the area to the customer's own, unless the AI search already chose one.
+    if (user.city && !new URLSearchParams(window.location.search).get("location")) {
+      setLocation(user.city);
+    }
+  }, [me]);
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "create_request",
-          request: {
-            customerId: "usr-cust-01",
-            customerName: "Ahmad Jan",
-            customerPhone: phone,
-            category,
-            title: title || `${category} Service Request`,
-            description,
-            location: `${address}, ${location}`,
-            area: location,
-            urgency,
-            preferredDate: preferredDate || new Date().toISOString().split("T")[0],
-            preferredTimeSlot: timeSlot,
-          },
-        }),
+      await apiSend("/api/jobs", "POST", {
+        category,
+        area: location,
+        title: title || `${categories.find((c) => c.id === category)?.name ?? category} Service Request`,
+        description,
+        urgency,
+        preferredDate: preferredDate || new Date().toISOString().split("T")[0],
+        preferredTimeSlot: timeSlot,
+        address,
+        phone,
       });
-
-      if (res.ok) {
-        alert("Service request successfully posted! Verified providers in Swat will quote shortly.");
-        router.push("/customer/dashboard");
-      }
-    } catch {
-      alert("Error submitting request.");
+      alert("Service request successfully posted! Verified providers in Swat will quote shortly.");
+      router.push("/customer/dashboard");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error submitting request.");
     } finally {
       setIsSubmitting(false);
     }

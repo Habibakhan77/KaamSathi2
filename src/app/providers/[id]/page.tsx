@@ -18,7 +18,11 @@ import {
   Send,
   AlertCircle,
 } from "lucide-react";
+import { ReviewSummary } from "@/components/common/ReviewSummary";
 import { ProviderProfile, Review } from "@/lib/types";
+import { ApiError, apiGet, apiSend } from "@/lib/api/client";
+import { useCatalog, useMe } from "@/lib/api/hooks";
+import { pluralize } from "@/lib/format";
 
 export default function ProviderProfilePage() {
   const params = useParams();
@@ -36,46 +40,27 @@ export default function ProviderProfilePage() {
   const [preferredDate, setPreferredDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("Morning (9 AM - 12 PM)");
   const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("0345-9123456");
+  const [phone, setPhone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState<string | null>(null);
+
+  const { catalog } = useCatalog();
+  const { me } = useMe();
+
+  // Prefill the booking phone from the logged-in customer's profile.
+  useEffect(() => {
+    if (me?.user?.phone) setPhone((p) => p || me.user!.phone);
+  }, [me]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const res = await fetch(`/api/providers?id=${providerId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setProvider(data);
-        }
-
-        // Load reviews
-        const revRes = await fetch(`/api/bookings?role=provider`);
-        // Mock reviews for provider
-        setReviews([
-          {
-            id: "rev-01",
-            bookingId: "bk-01",
-            providerId: providerId,
-            customerId: "usr-cust-01",
-            customerName: "Ahmad Jan (Mohallah Shahdara, Mingora)",
-            rating: 5,
-            comment:
-              "Very punctual and professional technician. Diagnosed the root issue with my inverter circuit breaker within 15 minutes. Highly recommended in Swat!",
-            createdAt: "2024-10-18T14:00:00Z",
-          },
-          {
-            id: "rev-02",
-            bookingId: "bk-02",
-            providerId: providerId,
-            customerId: "usr-cust-02",
-            customerName: "Dr. Farooq (Saidu Teaching Hospital)",
-            rating: 5,
-            comment:
-              "Clean work, polite demeanor, and transparent hourly pricing. Did not try to overcharge or invent fake faults.",
-            createdAt: "2024-10-12T11:00:00Z",
-          },
+        const [prov, revs] = await Promise.all([
+          apiGet<ProviderProfile>(`/api/providers?id=${providerId}`).catch(() => null),
+          apiGet<Review[]>(`/api/reviews?providerId=${providerId}`).catch(() => []),
         ]);
+        setProvider(prov);
+        setReviews(revs);
       } catch (err) {
         console.error("Failed to load provider profile:", err);
       } finally {
@@ -104,37 +89,39 @@ export default function ProviderProfilePage() {
 
     setIsSubmitting(true);
     try {
-      // Create request & direct booking
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "create_request",
-          request: {
-            customerId: "usr-cust-01",
-            customerName: "Ahmad Jan",
-            customerPhone: phone,
-            category: provider?.category || "electrician",
-            title: problemTitle,
-            description: problemDesc,
-            location: address,
-            area: address.includes("Saidu") ? "Saidu Sharif" : "Mingora",
-            urgency: "medium",
-            preferredDate,
-            preferredTimeSlot: timeSlot,
-          },
-        }),
+      // The job's area: an area named in the address, else the provider's first area.
+      const lower = address.toLowerCase();
+      const area =
+        catalog?.areas.find((a) => lower.includes(a.name.toLowerCase()))?.name ??
+        provider?.serviceAreas[0] ??
+        "Mingora";
+
+      // A direct booking is a job addressed to this provider only.
+      await apiSend("/api/jobs", "POST", {
+        category: provider?.category,
+        area,
+        title: problemTitle,
+        description: problemDesc,
+        urgency: timeSlot.startsWith("Urgent") ? "high" : "medium",
+        preferredDate,
+        preferredTimeSlot: timeSlot,
+        address,
+        phone,
+        requestedProviderId: providerId,
       });
 
-      if (res.ok) {
-        setBookingSuccess("Your booking request has been dispatched to this provider!");
-        setTimeout(() => {
-          setIsBookingModalOpen(false);
-          router.push("/customer/dashboard");
-        }, 1500);
-      }
+      setBookingSuccess("Your booking request has been dispatched to this provider!");
+      setTimeout(() => {
+        setIsBookingModalOpen(false);
+        router.push("/customer/dashboard");
+      }, 1500);
     } catch (err) {
-      alert("Failed to submit booking. Please try again.");
+      if (err instanceof ApiError && err.status === 401) {
+        alert("Please log in as a customer to book this provider.");
+        router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      alert(err instanceof Error ? err.message : "Failed to submit booking. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -201,14 +188,11 @@ export default function ProviderProfilePage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-[#3E4F47] dark:text-[#B8C9C0] pt-1">
-                <span className="flex items-center gap-1 font-extrabold text-amber-700 dark:text-amber-400">
-                  <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                  {provider.rating} ({provider.reviewCount} customer reviews)
-                </span>
+                <ReviewSummary rating={provider.rating} reviewCount={provider.reviewCount} label="customer review" />
                 <span>•</span>
-                <span>{provider.experienceYears} Years Trade Experience</span>
+                <span>{pluralize(provider.experienceYears, "Year")} Trade Experience</span>
                 <span>•</span>
-                <span>{provider.completedJobs} Completed Jobs in Swat</span>
+                <span>{provider.completedJobs} Completed {provider.completedJobs === 1 ? "Job" : "Jobs"} in Swat</span>
               </div>
             </div>
           </div>

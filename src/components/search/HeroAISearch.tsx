@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { ReviewSummary } from "@/components/common/ReviewSummary";
 import {
   Search,
   Mic,
@@ -31,6 +32,7 @@ import { useLocation } from "@/lib/location/LocationContext";
 import { DEFAULT_REGION, SWAT_AREAS, type SelectedLocation } from "@/lib/location/swat-areas";
 import { AIParseResponse } from "@/lib/ai/nlp-parser";
 import { ProviderMatchResult } from "@/lib/ai/matcher";
+import { pluralize } from "@/lib/format";
 
 /** Popular Swat problems. `query` is exactly what gets sent to the AI search. */
 const POPULAR_SEARCHES: { query: string; label: string; area: string; icon: LucideIcon }[] = [
@@ -42,9 +44,9 @@ const POPULAR_SEARCHES: { query: string; label: string; area: string; icon: Luci
   },
   { query: "Main breaker tripping, Saidu Sharif", label: "Main breaker tripping", area: "Saidu Sharif", icon: Zap },
   {
-    query: "Concealed pipe leakage, Kanju Township",
+    query: "Concealed pipe leakage, Kanju",
     label: "Concealed pipe leakage",
-    area: "Kanju Township",
+    area: "Kanju",
     icon: Droplets,
   },
   { query: "Door lock jammed, Barikot", label: "Door lock jammed", area: "Barikot", icon: Hammer },
@@ -467,12 +469,9 @@ export function HeroAISearch() {
                           )}
                         </div>
                         <div className="text-xs text-[#3E4F47] dark:text-[#B8C9C0] flex items-center gap-2 mt-0.5">
-                          <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
-                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                            {provider.rating} ({provider.reviewCount} reviews)
-                          </span>
+                          <ReviewSummary rating={provider.rating} reviewCount={provider.reviewCount} />
                           <span>•</span>
-                          <span>{provider.experienceYears} yrs exp</span>
+                          <span>{pluralize(provider.experienceYears, "yr")} exp</span>
                         </div>
                       </div>
 

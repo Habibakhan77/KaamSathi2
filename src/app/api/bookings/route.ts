@@ -1,77 +1,54 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { BookingStatus } from "@/lib/types";
+import { z } from "zod";
+import { readBody, route } from "@/lib/api/route";
+import {
+  AppError,
+  acceptQuote,
+  getBooking,
+  listMyBookings,
+  requireUser,
+  updateBookingStatus,
+} from "@/lib/supabase/queries";
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId") || undefined;
-    const role = searchParams.get("role") || undefined;
-    const bookingId = searchParams.get("id");
+export const dynamic = "force-dynamic";
 
-    if (bookingId) {
-      const single = await db.getBookingById(bookingId);
-      if (!single) {
-        return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-      }
-      return NextResponse.json(single);
-    }
+/**
+ * GET /api/bookings       the logged-in user's bookings (as customer or provider)
+ * GET /api/bookings?id=…  one booking the caller is part of
+ */
+export const GET = route(async ({ db, params }) => {
+  const me = await requireUser(db);
 
-    const bookings = await db.getBookings(userId, role);
-    return NextResponse.json(bookings);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const id = params.get("id");
+  if (id) {
+    if (!z.string().uuid().safeParse(id).success) throw new AppError("Booking not found.", 404);
+    return getBooking(db, id);
   }
-}
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { action, quotationId, bookingData } = body;
+  return listMyBookings(db, me.user.id, me.user.role === "provider" ? "provider" : "customer");
+});
 
-    if (action === "accept_quote") {
-      if (!quotationId) {
-        return NextResponse.json({ error: "Missing quotationId" }, { status: 400 });
-      }
-      const newBooking = await db.acceptQuotation(quotationId, bookingData);
-      return NextResponse.json(newBooking, { status: 201 });
-    }
+const acceptSchema = z.object({
+  action: z.literal("accept_quote"),
+  quotationId: z.string().uuid(),
+});
 
-    if (action === "create_request") {
-      const newReq = await db.createServiceRequest(body.request);
-      return NextResponse.json(newReq, { status: 201 });
-    }
+/** Customer accepts a quote, creating the booking. */
+export const POST = route(async ({ db, req }) => {
+  const body = await readBody(req, acceptSchema);
+  await requireUser(db, "customer");
+  const bookingId = await acceptQuote(db, body.quotationId);
+  return getBooking(db, bookingId);
+}, 201);
 
-    if (action === "submit_quote") {
-      const newQuote = await db.createQuotation(body.quotation);
-      return NextResponse.json(newQuote, { status: 201 });
-    }
+const statusSchema = z.object({
+  bookingId: z.string().uuid(),
+  status: z.enum(["on_the_way", "in_progress", "completed", "cancelled"]),
+  note: z.string().trim().max(500).optional(),
+});
 
-    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
-
-export async function PATCH(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { bookingId, status, note } = body;
-
-    if (!bookingId || !status) {
-      return NextResponse.json(
-        { error: "bookingId and status are required" },
-        { status: 400 }
-      );
-    }
-
-    const updated = await db.updateBookingStatus(
-      bookingId,
-      status as BookingStatus,
-      note
-    );
-    return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+/** Provider moves a job forward; customer may cancel before work starts. */
+export const PATCH = route(async ({ db, req }) => {
+  const body = await readBody(req, statusSchema);
+  await requireUser(db);
+  return updateBookingStatus(db, body.bookingId, body.status, body.note);
+});

@@ -1,83 +1,95 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { isSameArea, isWholeRegion } from "@/lib/location/swat-areas";
+import { z } from "zod";
+import { readBody, route } from "@/lib/api/route";
+import {
+  AppError,
+  getMyLatestVerification,
+  getProvider,
+  listApprovedProviders,
+  listFeaturedProviders,
+  requireUser,
+  reviewVerification,
+  submitVerification,
+  unwrap,
+} from "@/lib/supabase/queries";
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
-    const category = searchParams.get("category");
-    const area = searchParams.get("area");
+export const dynamic = "force-dynamic";
 
-    if (id) {
-      const provider = await db.getProviderById(id);
-      if (!provider) {
-        return NextResponse.json({ error: "Provider not found" }, { status: 404 });
-      }
-      return NextResponse.json(provider);
-    }
-
-    let providers = await db.getProviderProfiles();
-
-    if (category) {
-      providers = providers.filter(
-        (p) => p.category.toLowerCase() === category.toLowerCase()
-      );
-    }
-
-    if (area && !isWholeRegion(area)) {
-      providers = providers.filter((p) =>
-        p.serviceAreas.some((a) => isSameArea(a, area))
-      );
-    }
-
-    return NextResponse.json(providers);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+/**
+ * GET /api/providers?id=…            one provider
+ * GET /api/providers?featured=3      homepage featured providers
+ * GET /api/providers?category=&area= approved providers (filters optional)
+ */
+export const GET = route(async ({ db, params }) => {
+  const id = params.get("id");
+  if (id) {
+    if (!z.string().uuid().safeParse(id).success) throw new AppError("Provider not found.", 404);
+    const provider = await getProvider(db, id);
+    if (!provider) throw new AppError("Provider not found.", 404);
+    return provider;
   }
-}
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { action } = body;
-
-    if (action === "submit_verification") {
-      const { providerProfileId, providerName, cnicNumber, cnicFrontUrl, cnicBackUrl, skillProofUrl } = body;
-      const verifReq = await db.createVerificationRequest({
-        providerProfileId,
-        providerName,
-        cnicNumber,
-        cnicFrontUrl: cnicFrontUrl || "/mock-docs/cnic-front.jpg",
-        cnicBackUrl: cnicBackUrl || "/mock-docs/cnic-back.jpg",
-        skillProofUrl: skillProofUrl || "/mock-docs/certificate.pdf",
-      });
-      return NextResponse.json(verifReq, { status: 201 });
-    }
-
-    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const featured = params.get("featured");
+  if (featured) {
+    const limit = Math.min(Math.max(Number(featured) || 3, 1), 12);
+    return listFeaturedProviders(db, limit);
   }
-}
 
-export async function PATCH(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { action, requestId, status, adminNotes, providerProfileId, subscriptionTier } = body;
+  return listApprovedProviders(db, {
+    category: params.get("category"),
+    area: params.get("area"),
+  });
+});
 
-    if (action === "review_verification") {
-      const updated = await db.updateVerificationStatus(requestId, status, adminNotes);
-      return NextResponse.json(updated);
-    }
+const verificationSchema = z.object({
+  action: z.literal("submit_verification"),
+  cnicNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{5}-\d{7}-\d$/, "Enter the CNIC as 12345-1234567-1."),
+  cnicFrontUrl: z.string().max(300).nullish(),
+  cnicBackUrl: z.string().max(300).nullish(),
+  skillProofUrl: z.string().max(300).nullish(),
+});
 
-    if (action === "update_subscription") {
-      const updated = await db.updateProviderSubscription(providerProfileId, subscriptionTier);
-      return NextResponse.json(updated);
-    }
+/** Provider submits verification documents. */
+export const POST = route(async ({ db, req }) => {
+  const body = await readBody(req, verificationSchema);
+  const me = await requireUser(db, "provider");
+  if (!me.provider) throw new AppError("Only provider accounts can submit verification.", 403);
 
-    return NextResponse.json({ error: "Invalid patch action" }, { status: 400 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  await submitVerification(db, {
+    cnicNumber: body.cnicNumber,
+    cnicFrontPath: body.cnicFrontUrl,
+    cnicBackPath: body.cnicBackUrl,
+    skillProofPath: body.skillProofUrl,
+  });
+  return getMyLatestVerification(db, me.provider.id, me.provider.displayName);
+}, 201);
+
+const patchSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("review_verification"),
+    requestId: z.string().uuid(),
+    status: z.enum(["approved", "rejected"]),
+    adminNotes: z.string().max(1000).optional(),
+  }),
+  z.object({
+    action: z.literal("update_subscription"),
+    subscriptionTier: z.enum(["basic", "pro", "elite"]),
+  }),
+]);
+
+/** Admin reviews verification; provider changes subscription tier. */
+export const PATCH = route(async ({ db, req }) => {
+  const body = await readBody(req, patchSchema);
+
+  if (body.action === "review_verification") {
+    await requireUser(db, "admin");
+    await reviewVerification(db, body.requestId, body.status, body.adminNotes);
+    return { ok: true };
   }
-}
+
+  const me = await requireUser(db, "provider");
+  unwrap(await db.rpc("set_subscription_tier", { p_tier: body.subscriptionTier }));
+  return getProvider(db, me.user.id);
+});

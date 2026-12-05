@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -12,23 +12,51 @@ import {
   BadgeCheck,
   Clock,
 } from "lucide-react";
+import type { VerificationRequest } from "@/lib/types";
+import { apiSend } from "@/lib/api/client";
+import { useMe } from "@/lib/api/hooks";
 
 export default function ProviderVerificationPage() {
-  const [cnicNumber, setCnicNumber] = useState("15602-1234567-1");
-  const [cnicFrontName, setCnicFrontName] = useState("cnic-front-rashid.jpg");
-  const [cnicBackName, setCnicBackName] = useState("cnic-back-rashid.jpg");
-  const [skillProofName, setSkillProofName] = useState("vti-swat-electrician-diploma.pdf");
-  const [status, setStatus] = useState<"pending" | "approved" | "rejected">("approved");
+  const [cnicNumber, setCnicNumber] = useState("");
+  const [cnicFrontName, setCnicFrontName] = useState("Not uploaded yet");
+  const [cnicBackName, setCnicBackName] = useState("Not uploaded yet");
+  const [skillProofName, setSkillProofName] = useState("Not uploaded yet");
+  const [status, setStatus] = useState<"pending" | "approved" | "rejected">("pending");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { me } = useMe({ role: "provider" });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Status and the last submission come from the database.
+  const applyRequest = useCallback((req: VerificationRequest | null | undefined, providerStatus?: "pending" | "approved" | "rejected") => {
+    if (req) {
+      setCnicNumber(req.cnicNumber);
+      setCnicFrontName(req.cnicFrontUrl ?? "Not uploaded yet");
+      setCnicBackName(req.cnicBackUrl ?? "Not uploaded yet");
+      setSkillProofName(req.skillProofUrl ?? "Not uploaded yet");
+    }
+    // A newer pending request is "under audit" even if the provider was approved before.
+    setStatus(req?.status === "pending" ? "pending" : providerStatus ?? req?.status ?? "pending");
+  }, []);
+
+  useEffect(() => {
+    if (me?.provider) applyRequest(me.verification, me.provider.verificationStatus);
+  }, [me, applyRequest]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setStatus("pending");
+    try {
+      // Document upload to Supabase Storage is not wired yet; the CNIC number is saved.
+      const req = await apiSend<VerificationRequest>("/api/providers", "POST", {
+        action: "submit_verification",
+        cnicNumber,
+      });
+      applyRequest(req);
       alert("Verification documents submitted to University of Swat administration audit queue.");
-    }, 1000);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not submit verification.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

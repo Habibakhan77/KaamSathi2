@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -11,62 +11,42 @@ import {
   AlertCircle,
   Zap,
 } from "lucide-react";
+import type { ProviderProfile, SubscriptionTier } from "@/lib/types";
+import { apiSend } from "@/lib/api/client";
+import { useCatalog, useMe } from "@/lib/api/hooks";
 
 export default function ProviderSubscriptionPage() {
-  const [currentTier, setCurrentTier] = useState<"basic" | "pro" | "elite">("pro");
+  const [currentTier, setCurrentTier] = useState<SubscriptionTier | null>(null);
+  const { me } = useMe({ role: "provider" });
+  const { catalog } = useCatalog();
 
-  const plans = [
-    {
-      id: "basic",
-      name: "Hunar Basic",
-      price: "0",
-      cycle: "Free Forever",
-      badge: "Pilot Free",
-      features: [
-        "Verified badge after CNIC & skill audit",
-        "Up to 15 quote submissions per month",
-        "Standard search placement in Swat directory",
-        "Direct customer calling & location map",
-        "10% standard platform maintenance fee",
-      ],
-      isPopular: false,
-    },
-    {
-      id: "pro",
-      name: "Ustad Pro Partner",
-      price: "1,499",
-      cycle: "per month",
-      badge: "Most Recommended",
-      features: [
-        "Priority ranking in Mingora, Saidu Sharif & Kanju",
-        "Unlimited quotation submissions on all leads",
-        "Featured 'PRO' badge on profile and search cards",
-        "Reduced 5% platform fee on completed jobs",
-        "AI instant diagnostic quote recommendations",
-        "Weekly SMS alerts for high-value commercial jobs",
-      ],
-      isPopular: true,
-    },
-    {
-      id: "elite",
-      name: "Swat Guild Elite",
-      price: "3,499",
-      cycle: "per month",
-      badge: "Master Workshops",
-      features: [
-        "Top 'Promoted' spotlight on Homepage & AI search",
-        "Zero percent commission on first 20 jobs each month",
-        "Dedicated corporate commercial hotel/hospital contracts",
-        "University of Swat verified guild master certificate",
-        "Dedicated phone account supervisor",
-      ],
-      isPopular: false,
-    },
-  ];
+  useEffect(() => {
+    if (me?.provider) setCurrentTier(me.provider.subscriptionTier);
+  }, [me]);
 
-  const handleSelectPlan = (tierId: "basic" | "pro" | "elite") => {
-    setCurrentTier(tierId);
-    alert(`Switched subscription plan to ${tierId.toUpperCase()}! Your profile ranking is updated.`);
+  // Plans come from the database (public.subscription_plans).
+  const plans = (catalog?.plans ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    price: p.pricePkr.toLocaleString("en-PK"),
+    cycle: p.billingCycle,
+    badge: p.badge,
+    features: p.features,
+    isPopular: p.isPopular,
+  }));
+
+  const handleSelectPlan = async (tierId: SubscriptionTier) => {
+    if (tierId === currentTier) return;
+    try {
+      const updated = await apiSend<ProviderProfile>("/api/providers", "PATCH", {
+        action: "update_subscription",
+        subscriptionTier: tierId,
+      });
+      setCurrentTier(updated.subscriptionTier);
+      alert(`Switched subscription plan to ${tierId.toUpperCase()}! Your profile ranking is updated.`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not change your plan.");
+    }
   };
 
   return (
@@ -152,7 +132,7 @@ export default function ProviderSubscriptionPage() {
               </div>
 
               <button
-                onClick={() => handleSelectPlan(plan.id as any)}
+                onClick={() => handleSelectPlan(plan.id)}
                 className={`w-full py-3 rounded-2xl text-xs font-extrabold shadow-sm transition-all ${
                   isCurrent
                     ? "bg-gray-100 dark:bg-gray-800 text-[#151515] dark:text-[#F2F7F4] cursor-default"

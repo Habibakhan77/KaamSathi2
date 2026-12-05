@@ -1,5 +1,6 @@
 import { ProviderProfile } from "../types";
 import { isSameArea } from "../location/swat-areas";
+import { pluralize } from "@/lib/format";
 
 export interface ProviderMatchResult {
   provider: ProviderProfile;
@@ -55,7 +56,7 @@ export function rankProviders(
     // 3. Rating & Completed Jobs
     if (p.rating >= 4.8) {
       score += 10;
-      reasons.push(`Top-rated (${p.rating} ★ from ${p.reviewCount} jobs)`);
+      reasons.push(`Top-rated (${p.rating} ★ from ${pluralize(p.reviewCount, "review")})`);
     } else if (p.rating >= 4.5) {
       score += 5;
       reasons.push(`Highly rated (${p.rating} ★)`);

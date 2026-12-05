@@ -4,12 +4,15 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Trash2, Send, ShieldCheck, DollarSign } from "lucide-react";
-import { QuoteBreakdownItem } from "@/lib/types";
+import { QuoteBreakdownItem, ServiceRequest } from "@/lib/types";
+import { apiGet, apiSend } from "@/lib/api/client";
+import { useMe } from "@/lib/api/hooks";
 
 export default function SubmitQuotePage() {
   const router = useRouter();
-  const [requestTitle, setRequestTitle] = useState("Customer Service Request");
-  const [requestId, setRequestId] = useState("req-swat-10");
+  const [requestTitle, setRequestTitle] = useState("Loading job…");
+  const [requestId, setRequestId] = useState<string | null>(null);
+  useMe({ role: "provider" });
 
   const [duration, setDuration] = useState("1.5 hours");
   const [items, setItems] = useState<QuoteBreakdownItem[]>([
@@ -19,14 +22,19 @@ export default function SubmitQuotePage() {
   const [note, setNote] = useState("Will arrive on time with genuine tools. 15-day service guarantee included.");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // The job comes from the database (the link only carries its id).
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const title = sp.get("title");
-      const id = sp.get("requestId");
-      if (title) setRequestTitle(decodeURIComponent(title));
-      if (id) setRequestId(id);
+    const id = new URLSearchParams(window.location.search).get("requestId");
+    if (!id) {
+      setRequestTitle("No job selected — open a lead from your dashboard");
+      return;
     }
+    apiGet<ServiceRequest>(`/api/jobs?id=${encodeURIComponent(id)}`)
+      .then((job) => {
+        setRequestId(job.id);
+        setRequestTitle(`${job.title} (${job.area})`);
+      })
+      .catch((err: Error) => setRequestTitle(err.message));
   }, []);
 
   const totalCost = items.reduce((acc, curr) => acc + (Number(curr.cost) || 0), 0);
@@ -47,33 +55,15 @@ export default function SubmitQuotePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requestId) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "submit_quote",
-          quotation: {
-            requestId,
-            providerId: "usr-prov-01",
-            providerName: "Rashid Khan (Rashid Electric)",
-            providerRating: 4.9,
-            providerExperience: "9 years",
-            estimatedCost: totalCost,
-            duration,
-            breakdown: items,
-            note,
-          },
-        }),
-      });
-
-      if (res.ok) {
-        alert("Your quotation has been sent to the customer! You will be notified if they accept.");
-        router.push("/provider/dashboard");
-      }
-    } catch {
-      alert("Failed to submit quotation.");
+      // The total is recalculated in the database from these lines.
+      await apiSend("/api/quotes", "POST", { jobId: requestId, duration, breakdown: items, note });
+      alert("Your quotation has been sent to the customer! You will be notified if they accept.");
+      router.push("/provider/dashboard");
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to submit quotation.");
     } finally {
       setIsSubmitting(false);
     }
@@ -189,7 +179,7 @@ export default function SubmitQuotePage() {
 
         <button
           type="submit"
-          disabled={isSubmitting || totalCost <= 0}
+          disabled={isSubmitting || totalCost <= 0 || !requestId}
           className="w-full py-3.5 rounded-2xl bg-[#0A5C2E] hover:bg-[#064A25] text-white font-extrabold text-xs shadow-md transition-all disabled:opacity-50 flex items-center justify-center gap-2"
         >
           <Send className="w-4 h-4" />

@@ -43,7 +43,7 @@ export default function AboutPage() {
               The Problem in Swat Valley
             </h3>
             <p>
-              In regions like Swat (Mingora, Saidu Sharif, Kanju, Barikot, and Madyan), finding
+              Across Swat District, from Mingora and Saidu Sharif to Bahrain, Matta and Kalam, finding
               dependable, skilled blue-collar professionals has historically relied upon fragile
               word-of-mouth or roadside contractor monopolization.
             </p>

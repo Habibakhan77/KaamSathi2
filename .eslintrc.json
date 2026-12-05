@@ -1,3 +1,21 @@
 {
-  "extends": "next/core-web-vitals"
+  "extends": "next/core-web-vitals",
+  "overrides": [
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "MemberExpression[property.name='SUPABASE_SERVICE_ROLE_KEY']",
+            "message": "The Supabase secret key must never be used in app code. It is only for supabase/seed scripts."
+          },
+          {
+            "selector": "Literal[value='SUPABASE_SERVICE_ROLE_KEY']",
+            "message": "The Supabase secret key must never be used in app code. It is only for supabase/seed scripts."
+          }
+        ]
+      }
+    }
+  ]
 }

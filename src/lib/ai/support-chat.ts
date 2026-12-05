@@ -10,12 +10,14 @@
  * grounded with the same facts and live provider directory. Otherwise the deterministic engine answers.
  */
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { listApprovedProviders } from "@/lib/supabase/queries";
 import { ProviderProfile } from "@/lib/types";
 import { CATEGORY_KEYWORDS, parseServiceIntent } from "./nlp-parser";
 import { rankProviders } from "./matcher";
 import { DEFAULT_REGION, SWAT_AREAS, isWholeRegion, normalizeArea } from "@/lib/location/swat-areas";
 import { contactConfig } from "@/config/contact";
+import { pluralize } from "@/lib/format";
 
 // ─── Request / response contracts ───────────────────────────────────────────
 
@@ -135,7 +137,7 @@ export function detectCategory(text: string): string | null {
 export function detectArea(text: string): string | null {
   const lower = text.toLowerCase();
   const aliases: [string, string][] = [
-    ["kanju", "Kanju Township"],
+    ["kanju", "Kanju"],
     ["saidu", "Saidu Sharif"],
     ["behrain", "Bahrain"],
     ["malamjabba", "Malam Jabba"],
@@ -290,7 +292,7 @@ async function engineReply(input: SupportChatInput, providers: ProviderProfile[]
       );
       ranked.slice(0, 3).forEach(({ provider: p, distanceTier }) => {
         const covers = distanceTier === "exact_area" && area ? `covers ${area}` : `serves ${p.serviceAreas.join(", ")}`;
-        lines.push(`• ${p.businessName}: ${p.rating}★ (${p.reviewCount} reviews), ~PKR ${p.hourlyRate}/hr, ${covers}${p.isAvailable ? "" : " (currently busy)"}`);
+        lines.push(`• ${p.businessName}: ${p.rating}★ (${pluralize(p.reviewCount, "review")}), ~PKR ${p.hourlyRate}/hr, ${covers}${p.isAvailable ? "" : " (currently busy)"}`);
       });
       if (area && !ranked.some((m) => m.distanceTier === "exact_area")) {
         lines.push(`\nNone list ${area} directly yet, but these serve nearby areas.`);
@@ -303,7 +305,7 @@ async function engineReply(input: SupportChatInput, providers: ProviderProfile[]
     if (sameCategory && parsed.recommendedQuestions[0]) {
       lines.push(`\nTo help the technician prepare: ${parsed.recommendedQuestions[0]}`);
     }
-    if (!area) lines.push(`\nTell me your area (e.g. Mingora, Saidu Sharif, Kanju Township) for closer matches.`);
+    if (!area) lines.push(`\nTell me your area (e.g. Mingora, Saidu Sharif, Kanju) for closer matches.`);
 
     const actions: ChatAction[] = ranked.slice(0, 2).map(({ provider: p }) => ({
       label: `View ${p.businessName.split(" ").slice(0, 2).join(" ")}`,
@@ -348,7 +350,7 @@ async function engineReply(input: SupportChatInput, providers: ProviderProfile[]
           (cats.length ? `Verified providers currently listed: ${cats.join(", ")}. More trades are being onboarded during the pilot.` : `Providers are being onboarded during the pilot.`) +
           (navArea ? `\n\nYour selected area is ${navArea}.` : `\n\nYou can set your area from the location menu in the top bar.`),
         actions: [{ label: "Browse services", href: "/services" }],
-        suggestions: ["Find an electrician in Saidu Sharif", "Find a plumber in Kanju Township"],
+        suggestions: ["Find an electrician in Saidu Sharif", "Find a plumber in Kanju"],
         source: "kaamsaathi-engine",
       };
     }
@@ -444,7 +446,7 @@ async function llmReply(input: SupportChatInput, providers: ProviderProfile[]): 
 // ─── Entry point ────────────────────────────────────────────────────────────
 
 export async function generateSupportReply(input: SupportChatInput): Promise<SupportChatReply> {
-  const providers = await db.getProviderProfiles();
+  const providers = await listApprovedProviders(createSupabaseServerClient());
   // The engine always runs: it supplies the action links/suggestions, and is the answer when no LLM is configured.
   const engine = await engineReply(input, providers);
   const llm = await llmReply(input, providers);

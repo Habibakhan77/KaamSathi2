@@ -68,7 +68,7 @@ export default function DocsPage() {
             </h2>
             <p>
               <strong>Purpose:</strong> KaamSaathi provides a trustworthy digital bridge between households and verified
-              blue-collar artisans (Ustads) across Swat Valley (Mingora, Saidu Sharif, Kanju, Barikot, Madyan, Fizagat).
+              blue-collar artisans (Ustads) across every tehsil and town of Swat District.
             </p>
             <p>
               <strong>Scope:</strong> Multi-lingual natural language inquiry (English, Urdu, Pashto, Roman Urdu),
@@ -153,10 +153,10 @@ export default function DocsPage() {
             <div>   ├── POST /api/auth      &rarr;  (Role Session &amp; Demo Account Manager)</div>
             <div>   └── CRUD /api/bookings  &rarr;  (Job Tracker &amp; Quote Acceptance State Engine)</div>
             <div>   │</div>
-            <div>[UNIFIED REPOSITORY ADAPTER]</div>
+            <div>[TYPED SUPABASE QUERY LAYER] (src/lib/supabase/queries)</div>
             <div>   │</div>
-            <div>   ├── MockAdapter (data/mock-db.json in-memory with file persistence)</div>
-            <div>   └── SupabaseAdapter (PostgreSQL + RLS Policies + Storage Buckets)</div>
+            <div>   ├── Server client per request (user session &rarr; row-level security)</div>
+            <div>   └── Supabase PostgreSQL (RLS policies + SECURITY DEFINER RPCs)</div>
           </div>
         </div>
       )}
@@ -318,8 +318,8 @@ export default function DocsPage() {
               {
                 feature: "6. Provider Profile & CNIC Verification",
                 page: "Provider Details",
-                path: "/providers/prov-prof-01",
-                note: "Verified Ustad badge, experience, trade skills, and direct booking modal.",
+                path: "/services",
+                note: "Open any provider card: Verified Ustad badge, experience, trade skills, and direct booking modal.",
               },
               {
                 feature: "7. Quotation Bidding & Acceptance",

@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
   Sparkles,
   MapPin,
-  Star,
   CheckCircle2,
   ArrowRight,
   Zap,
@@ -18,38 +17,34 @@ import {
   Tv,
   BadgeCheck,
   ChevronDown,
-  Building,
-  GraduationCap,
-  Users,
-  Clock,
-  ExternalLink,
-  ShowerHead,
-  AirVent,
-  PaintRoller,
-  SprayCan,
-  WashingMachine,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { HeroAISearch } from "@/components/search/HeroAISearch";
 import { HeroCarousel } from "@/components/hero/HeroCarousel";
 import { HERO_SLIDES, HERO_TRUST_POINTS } from "@/config/heroSlides";
-
-/** Discovery-section category cards. `id` matches the /services `?cat=` filter. */
-const POPULAR_SERVICES: { id: string; label: string; icon: LucideIcon }[] = [
-  { id: "electrician", label: "Electrician", icon: Zap },
-  { id: "plumber", label: "Plumbing", icon: ShowerHead },
-  { id: "ac-technician", label: "AC Repair", icon: AirVent },
-  { id: "carpenter", label: "Carpenter", icon: Hammer },
-  { id: "painter", label: "Painting", icon: PaintRoller },
-  { id: "cleaning", label: "Cleaning", icon: SprayCan },
-  { id: "appliance", label: "Home Appliances", icon: WashingMachine },
-  { id: "solar", label: "Solar & Inverter", icon: Sun },
-];
+import { useCatalog } from "@/lib/api/hooks";
+import { apiGet } from "@/lib/api/client";
+import type { ProviderProfile } from "@/lib/types";
+import { pluralize } from "@/lib/format";
+import { ReviewSummary } from "@/components/common/ReviewSummary";
 
 export default function HomePage() {
   const { t } = useLanguage();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  // Counts, prices and featured providers come from the database — the same
+  // provider data the Services page lists.
+  const { catalog } = useCatalog();
+  const [featured, setFeatured] = useState<ProviderProfile[] | null>(null);
+
+  useEffect(() => {
+    apiGet<ProviderProfile[]>("/api/providers?featured=3")
+      .then(setFeatured)
+      .catch(() => setFeatured([]));
+  }, []);
+
+  const categoryStats = new Map(catalog?.categories.map((c) => [c.id, c]) ?? []);
+  const verifiedTotal = catalog?.verifiedProviderTotal;
 
   const categories = [
     {
@@ -57,119 +52,73 @@ export default function HomePage() {
       name: "Electrician",
       nameUrdu: "الیکٹریشن",
       icon: Zap,
-      price: "600",
       tasks: ["Breaker Tripping", "Wiring & Sockets", "UPS & Solar Fix"],
-      ustads: 12,
     },
     {
       id: "plumber",
       name: "Plumbing & Sanitary",
       nameUrdu: "پلمبر",
       icon: Wrench,
-      price: "500",
       tasks: ["Concealed Leakage", "Geyser Setup", "Water Motor"],
-      ustads: 9,
     },
     {
       id: "ac-technician",
       name: "AC & Refrigeration",
       nameUrdu: "اے سی ٹیکنیشن",
       icon: Wind,
-      price: "1,000",
       tasks: ["Inverter Gas Refill", "Deep Chemical Wash", "Compressor Check"],
-      ustads: 8,
     },
     {
       id: "carpenter",
       name: "Carpenter & Wood",
       nameUrdu: "بڑھئی / کارپینٹر",
       icon: Hammer,
-      price: "800",
       tasks: ["Door Locks", "Kitchen Cabinets", "Wood Lacquer"],
-      ustads: 6,
     },
     {
       id: "solar",
       name: "Solar & Inverter",
       nameUrdu: "سولر اور انورٹر",
       icon: Sun,
-      price: "1,200",
       tasks: ["Net Metering", "Hybrid Setup", "Battery Diagnostics"],
-      ustads: 5,
     },
     {
       id: "painter",
       name: "Painter & Finisher",
       nameUrdu: "پینٹر",
       icon: Paintbrush,
-      price: "1,500",
       tasks: ["Wall Putty", "Moisture / Seelan", "Room Paint"],
-      ustads: 7,
     },
     {
       id: "cleaning",
       name: "Deep Cleaning",
       nameUrdu: "صفائی کی خدمات",
       icon: Sparkles,
-      price: "1,200",
       tasks: ["Water Tank Wash", "Sofa Extraction", "Post Paint Scrub"],
-      ustads: 4,
     },
     {
       id: "appliance",
       name: "Appliance Repair",
       nameUrdu: "گھریلو سامان کی مرمت",
       icon: Tv,
-      price: "700",
       tasks: ["Washing Machine", "Microwave Oven", "Refrigerator"],
-      ustads: 6,
     },
   ];
 
-  const featuredProviders = [
-    {
-      id: "prov-prof-01",
-      name: "Rashid Khan",
-      business: "Rashid Electric & Smart Inverter Services",
-      category: "Electrician",
-      area: "Saidu Sharif & Mingora",
-      rating: 4.9,
-      reviews: 42,
-      exp: "9 years",
-      hourly: 800,
-      skills: ["House Wiring", "UPS Installation", "Circuit Breakers"],
-      promoted: true,
-      verified: true,
-    },
-    {
-      id: "prov-prof-02",
-      name: "Gulzar Ahmed",
-      business: "Swat Chill AC & Heating Solutions",
-      category: "AC Technician",
-      area: "Mingora & Fizagat",
-      rating: 4.8,
-      reviews: 35,
-      exp: "7 years",
-      hourly: 1200,
-      skills: ["Inverter Gas Refill", "Leakage Welding", "PCB Board Diagnostics"],
-      promoted: true,
-      verified: true,
-    },
-    {
-      id: "prov-prof-03",
-      name: "Shah Faisal",
-      business: "Faisal Sanitary & Master Plumbing",
-      category: "Plumber",
-      area: "Kanju & Barikot",
-      rating: 4.7,
-      reviews: 29,
-      exp: "12 years",
-      hourly: 700,
-      skills: ["PPRC Piping", "Water Tank Automation", "Geyser Descaling"],
-      promoted: false,
-      verified: true,
-    },
-  ];
+  const featuredProviders = (featured ?? []).map((p) => ({
+    id: p.id,
+    name: p.displayName,
+    business: p.businessName,
+    category: categoryStats.get(p.category)?.name ?? p.category,
+    area: p.serviceAreas.slice(0, 2).join(" & ") || "Swat",
+    rating: p.rating,
+    reviews: p.reviewCount,
+    exp: pluralize(p.experienceYears, "year"),
+    hourly: p.hourlyRate,
+    skills: p.skills.slice(0, 3),
+    promoted: p.isPromoted,
+    verified: p.verificationStatus === "approved",
+  }));
 
   const faqs = [
     {
@@ -186,7 +135,7 @@ export default function HomePage() {
     },
     {
       q: "What if I have an emergency breakdown (e.g. burning odor or water pipe burst)?",
-      a: "When our AI detects emergency indicators (such as 'smoke', 'aag', 'spark', or 'flooding'), it marks your request as high urgency, alerts all nearby on-duty verified providers in Mingora/Saidu Sharif, and provides pre-arrival safety advisories (such as isolating your main breaker).",
+      a: "When our AI detects emergency indicators (such as 'smoke', 'aag', 'spark', or 'flooding'), it marks your request as high urgency, alerts all nearby on-duty verified providers in your part of Swat, and provides pre-arrival safety advisories (such as isolating your main breaker).",
     },
     {
       q: "Is KaamSaathi a real company or an academic capstone project?",
@@ -256,33 +205,6 @@ export default function HomePage() {
           {/* Smart AI search (location selector + voice search built in) */}
           <div className="relative mt-7 sm:mt-8">
             <HeroAISearch />
-          </div>
-
-          {/* Popular service categories */}
-          <div className="mt-10">
-            <h2 className="flex items-center gap-3 font-heading text-xl font-extrabold text-[#151515] sm:text-2xl dark:text-[#F2F7F4]">
-              <span aria-hidden="true" className="h-6 w-1 rounded-full bg-[#F5A524]" />
-              {t.discover.popularTitle}
-            </h2>
-            <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-8">
-              {POPULAR_SERVICES.map(({ id, label, icon: Icon }) => (
-                <li key={id}>
-                  <Link
-                    href={`/services?cat=${id}`}
-                    className="group flex h-full flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2EBE6] bg-white px-2 py-5 text-center shadow-[0_8px_22px_-16px_rgba(15,92,77,0.45)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1FA971]/60 hover:shadow-[0_16px_30px_-16px_rgba(15,92,77,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1FA971] dark:border-[#24382E] dark:bg-[#111F18]"
-                  >
-                    <Icon
-                      className="h-9 w-9 text-[#0F5C4D] transition-transform duration-200 group-hover:scale-110 dark:text-[#5FD9A3]"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                    <span className="text-sm font-bold text-[#151515] transition-colors group-hover:text-[#0F5C4D] sm:text-[15px] dark:text-[#F2F7F4] dark:group-hover:text-[#5FD9A3]">
-                      {label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </section>
@@ -382,7 +304,11 @@ export default function HomePage() {
                       <Icon className="w-6 h-6" />
                     </div>
                     <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F7FAF8] dark:bg-[#0B1410] border border-[#D8E4DC] dark:border-[#24382E] text-[#3E4F47] dark:text-[#B8C9C0]">
-                      {cat.ustads} {t.categories.providersCount}
+                      {(() => {
+                        const n = categoryStats.get(cat.id)?.providerCount;
+                        if (n === undefined) return `… ${t.categories.providersCount}`;
+                        return pluralize(n, t.categories.providerCountOne, t.categories.providersCount);
+                      })()}
                     </span>
                   </div>
 
@@ -413,7 +339,7 @@ export default function HomePage() {
                       {t.categories.startsFrom}{" "}
                     </span>
                     <strong className="text-[#151515] dark:text-[#F2F7F4]">
-                      PKR {cat.price}
+                      PKR {categoryStats.get(cat.id)?.basePricePkr.toLocaleString("en-PK") ?? "…"}
                     </strong>
                   </div>
                   <span className="font-bold text-[#0A5C2E] dark:text-[#1EB55E] group-hover:translate-x-1 transition-transform">
@@ -509,7 +435,7 @@ export default function HomePage() {
             href="/services"
             className="text-xs font-bold text-[#0A5C2E] dark:text-[#1EB55E] hover:underline"
           >
-            View all 30+ verified ustads &rarr;
+            View all {verifiedTotal === undefined ? "… verified ustads" : pluralize(verifiedTotal, "verified ustad")} &rarr;
           </Link>
         </div>
 
@@ -545,13 +471,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="flex items-center gap-3 text-xs">
-                  <span className="flex items-center gap-1 font-extrabold text-amber-700 dark:text-amber-400">
-                    <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                    {p.rating}
-                  </span>
-                  <span className="text-[#3E4F47] dark:text-[#B8C9C0]">
-                    ({p.reviews} verified reviews)
-                  </span>
+                  <ReviewSummary rating={p.rating} reviewCount={p.reviews} label="verified review" />
                   <span>•</span>
                   <span className="text-[#3E4F47] dark:text-[#B8C9C0]">{p.exp}</span>
                 </div>
@@ -601,7 +521,7 @@ export default function HomePage() {
             <span className="px-3 py-1 rounded-full bg-emerald-800/80 text-emerald-200 text-xs font-bold">
               Join the Swat Verified Guild
             </span>
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl leading-snug">
+            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl leading-snug text-white dark:text-white">
               {t.cta.providerTitle}
             </h2>
             <p className="text-sm text-emerald-100 leading-relaxed">

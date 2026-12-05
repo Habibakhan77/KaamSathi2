@@ -1,17 +1,15 @@
-export type UserRole = "customer" | "provider" | "admin";
+/**
+ * App-facing domain types (camelCase). Rows from Supabase are mapped into
+ * these in src/lib/supabase/queries/mappers.ts, so pages never depend on the
+ * database column names directly.
+ */
+import type { Enums } from "./supabase/database.types";
 
-export type VerificationStatus = "pending" | "approved" | "rejected";
-
-export type BookingStatus =
-  | "requested"
-  | "quoted"
-  | "accepted"
-  | "on_the_way"
-  | "in_progress"
-  | "completed"
-  | "cancelled";
-
-export type SubscriptionTier = "basic" | "pro" | "elite";
+export type UserRole = Enums<"user_role">;
+export type VerificationStatus = Enums<"verification_status">;
+export type BookingStatus = Enums<"job_status">;
+export type SubscriptionTier = Enums<"subscription_tier">;
+export type Urgency = Enums<"urgency_level">;
 
 export interface UserProfile {
   id: string;
@@ -19,6 +17,8 @@ export interface UserProfile {
   role: UserRole;
   fullName: string;
   phone: string;
+  areaId: string | null;
+  /** Display name of the user's area (e.g. "Mingora"), or "" if not set. */
   city: string;
   district: string;
   address?: string;
@@ -29,13 +29,17 @@ export interface UserProfile {
 
 export interface ProviderProfile {
   id: string;
+  /** Same as `id`: a provider row shares its id with the user's profile. */
   userId: string;
+  displayName: string;
   businessName: string;
+  /** Masked CNIC (e.g. 15602-*******-1) once verified, otherwise "". */
   cnic: string;
   category: string;
   skills: string[];
   experienceYears: number;
   hourlyRate: number;
+  /** Area display names, e.g. ["Mingora", "Saidu Sharif"]. */
   serviceAreas: string[];
   verificationStatus: VerificationStatus;
   verifiedAt: string | null;
@@ -59,17 +63,23 @@ export interface Category {
   description: string;
   popularTasks: string[];
   basePricePkr: number;
+  /** Number of approved providers in this category (from the database). */
   providerCount: number;
+}
+
+export interface Area {
+  id: string;
+  name: string;
 }
 
 export interface VerificationRequest {
   id: string;
   providerProfileId: string;
   providerName: string;
-  cnicFrontUrl: string;
-  cnicBackUrl: string;
+  cnicFrontUrl: string | null;
+  cnicBackUrl: string | null;
   cnicNumber: string;
-  skillProofUrl?: string;
+  skillProofUrl: string | null;
   status: VerificationStatus;
   submittedAt: string;
   reviewedAt: string | null;
@@ -80,7 +90,7 @@ export interface VerificationRequest {
 export interface AIParsedIntent {
   category: string;
   location: string;
-  urgency: "low" | "medium" | "high" | "emergency";
+  urgency: Urgency;
   detectedSymptoms: string[];
   recommendedQuestions: string[];
   missingDetails?: string[];
@@ -91,17 +101,18 @@ export interface ServiceRequest {
   id: string;
   customerId: string;
   customerName: string;
-  customerPhone: string;
   category: string;
+  areaId: string;
+  /** Area display name. */
+  area: string;
+  requestedProviderId: string | null;
   title: string;
   description: string;
-  location: string;
-  area: string;
-  urgency: "low" | "medium" | "high" | "emergency";
-  preferredDate: string;
-  preferredTimeSlot: string;
+  urgency: Urgency;
+  preferredDate: string | null;
+  preferredTimeSlot: string | null;
   status: BookingStatus;
-  aiParsed?: AIParsedIntent;
+  aiParsed?: AIParsedIntent | null;
   createdAt: string;
 }
 
@@ -113,6 +124,8 @@ export interface QuoteBreakdownItem {
 export interface Quotation {
   id: string;
   requestId: string;
+  requestTitle: string;
+  requestArea: string;
   providerId: string;
   providerName: string;
   providerRating: number;
@@ -121,7 +134,7 @@ export interface Quotation {
   duration: string;
   breakdown: QuoteBreakdownItem[];
   note: string;
-  status: "pending" | "accepted" | "rejected";
+  status: Enums<"quote_status">;
   createdAt: string;
 }
 
@@ -147,8 +160,9 @@ export interface Booking {
   paymentMethod: string;
   timeline: TimelineEntry[];
   currentStatus: BookingStatus;
-  scheduledDate: string;
+  scheduledDate: string | null;
   createdAt: string;
+  hasReview: boolean;
 }
 
 export interface Review {
@@ -169,7 +183,7 @@ export interface Complaint {
   providerId: string;
   subject: string;
   description: string;
-  status: "pending" | "under_review" | "resolved";
+  status: Enums<"complaint_status">;
   adminNotes?: string | null;
   createdAt: string;
   resolvedAt?: string | null;
@@ -177,16 +191,16 @@ export interface Complaint {
 
 export interface FraudFlag {
   id: string;
-  providerId?: string;
-  severity: "low" | "medium" | "high";
+  providerId?: string | null;
+  severity: Enums<"fraud_severity">;
   flagType: string;
   description: string;
-  status: "investigating" | "reviewed" | "blocked";
+  status: Enums<"fraud_status">;
   flaggedAt: string;
 }
 
 export interface SubscriptionPlan {
-  id: string;
+  id: SubscriptionTier;
   name: string;
   pricePkr: number;
   billingCycle: string;
