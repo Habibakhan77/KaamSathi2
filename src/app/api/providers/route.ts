@@ -31,7 +31,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.json(providers);
+    // Add only the owner's first name (from their user profile) for public display; no other profile data is exposed.
+    const profiles = await db.getProfiles();
+    const firstNameByUserId = new Map(
+      profiles.map((u) => [u.id, (u.fullName || "").trim().split(/\s+/)[0] || undefined])
+    );
+    return NextResponse.json(
+      providers.map((p) => ({ ...p, ownerFirstName: firstNameByUserId.get(p.userId) }))
+    );
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
