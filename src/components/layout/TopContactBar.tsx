@@ -10,7 +10,8 @@ function Divider({ className = "" }: { className?: string }) {
 
 export function TopContactBar() {
   return (
-    <div className="w-full bg-[#0B4A28] text-white select-none">
+    // Hidden on phones (<768px) so the first screen goes to the hero.
+    <div className="hidden w-full bg-[#0B4A28] text-white select-none md:block">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 sm:h-11 flex items-center justify-between gap-3 min-w-0">
         {/* Announcements (social links live in the footer) */}
         <div className="flex items-center gap-3 lg:gap-5 min-w-0 text-[12px] sm:text-[13px] lg:text-sm font-semibold tracking-wide">

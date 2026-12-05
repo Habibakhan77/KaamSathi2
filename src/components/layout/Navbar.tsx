@@ -114,13 +114,13 @@ function LocationSelector({ align = "left" }: { align?: "left" | "right" }) {
         aria-haspopup="listbox"
         aria-controls={listId}
         aria-label={`Service location: ${location}. Change location`}
-        className={`flex items-center gap-1.5 h-10 pl-3 pr-2.5 sm:pl-3.5 sm:pr-3 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] bg-white dark:bg-transparent text-[15px] font-bold ${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2`}
+        className={`flex items-center gap-1 h-11 pl-2.5 pr-2 rounded-full border border-[#0F3D24]/70 dark:border-[#1EB55E]/80 bg-white dark:bg-transparent text-sm font-bold md:gap-1.5 md:h-10 md:pl-3.5 md:pr-3 md:border-[1.5px] md:border-[#0F3D24] md:dark:border-[#1EB55E] md:text-[15px] ${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2`}
       >
-        <MapPin className="w-[18px] h-[18px] flex-shrink-0 text-[#0A5C2E] dark:text-[#1EB55E] fill-[#0A5C2E] dark:fill-[#1EB55E] [&_circle]:fill-white dark:[&_circle]:fill-[#111F18]" />
-        <span className="max-w-[6.5rem] sm:max-w-[9rem] truncate">{location}</span>
+        <MapPin className="w-4 h-4 md:w-[18px] md:h-[18px] flex-shrink-0 text-[#0A5C2E] dark:text-[#1EB55E] fill-[#0A5C2E] dark:fill-[#1EB55E] [&_circle]:fill-white dark:[&_circle]:fill-[#111F18]" />
+        <span className="max-w-[4.75rem] min-[400px]:max-w-[6rem] md:max-w-[9rem] truncate">{location}</span>
         <ChevronDown
           strokeWidth={2.5}
-          className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`w-3.5 h-3.5 md:w-4 md:h-4 flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -237,6 +237,12 @@ export function Navbar() {
     setServicesOpen(false);
   }, [pathname]);
 
+  // Let other fixed UI (the mobile quick-help button) hide while the drawer is open.
+  useEffect(() => {
+    document.documentElement.classList.toggle("ks-menu-open", mobileOpen);
+    return () => document.documentElement.classList.remove("ks-menu-open");
+  }, [mobileOpen]);
+
   // Outside-click handlers
   useOutsideClick(servicesRefs, useCallback(() => setServicesOpen(false), []));
   useOutsideClick(langRefs, useCallback(() => setLangOpen(false), []));
@@ -245,7 +251,7 @@ export function Navbar() {
     href === "/" ? pathname === "/" : pathname.startsWith(href.split("?")[0]);
 
   const mobileLinkCls = (href: string) =>
-    `flex items-center px-3 py-2.5 rounded-lg text-[15px] font-semibold transition-colors ${
+    `flex items-center min-h-[44px] md:min-h-0 px-3 py-2.5 rounded-lg text-[15px] font-semibold transition-colors ${
       isActive(href)
         ? "bg-green-50 dark:bg-green-950/40 text-[#0A5C2E] dark:text-[#1EB55E] border-l-[3px] border-[#F5A623]"
         : "text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40"
@@ -258,7 +264,7 @@ export function Navbar() {
     // The sticky wrapper always reserves the full-size header height (bar + 1px
     // border), so shrinking the header never moves the page content below it.
     // It ignores pointer events so the strip uncovered by the shrink stays clickable.
-    <div className="sticky top-0 z-40 h-[65px] xl:h-[77px] pointer-events-none">
+    <div className="sticky top-0 z-40 h-[61px] md:h-[65px] xl:h-[77px] pointer-events-none">
     <header
       className={`pointer-events-auto w-full border-b transition-[background-color,box-shadow,border-color] ${SHRINK_TRANSITION} ${
         compact
@@ -269,7 +275,7 @@ export function Navbar() {
       <nav
         aria-label="Main navigation"
         className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-3 min-w-0 transition-[height] ${SHRINK_TRANSITION} ${
-          compact ? "h-14 xl:h-16" : "h-16 xl:h-[76px]"
+          compact ? "h-14 xl:h-16" : "h-[60px] md:h-16 xl:h-[76px]"
         }`}
       >
         {/* ── LEFT: Logo ─────────────────────────────────────────────────── */}
@@ -445,7 +451,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="p-2 rounded-lg border border-gray-200 dark:border-[#345041] text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors flex-shrink-0"
+            className="flex h-11 w-11 items-center justify-center md:h-auto md:w-auto md:p-2 rounded-lg border border-gray-200 dark:border-[#345041] text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors flex-shrink-0"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
           >

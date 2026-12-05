@@ -298,7 +298,7 @@ export default function HomePage() {
 
           <Link
             href="/services"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A5C2E] dark:text-[#1EB55E] hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-[#0A5C2E] dark:text-[#1EB55E] hover:underline md:min-h-0"
           >
             <span>{t.categories.viewAll}</span>
             <ArrowRight className="w-4 h-4" />
@@ -508,7 +508,7 @@ export default function HomePage() {
 
           <Link
             href="/services"
-            className="text-xs font-bold text-[#0A5C2E] dark:text-[#1EB55E] hover:underline"
+            className="inline-flex min-h-[44px] items-center text-xs font-bold text-[#0A5C2E] dark:text-[#1EB55E] hover:underline md:inline md:min-h-0"
           >
             View all {verifiedTotal === undefined ? "… verified ustads" : pluralize(verifiedTotal, "verified ustad")} &rarr;
           </Link>
