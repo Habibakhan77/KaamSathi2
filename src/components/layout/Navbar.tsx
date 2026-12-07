@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
+  ChevronRight,
   MapPin,
   Menu,
   X,
@@ -17,11 +18,11 @@ import {
   Paintbrush,
   Sparkles,
   Wrench,
-  Globe,
   Check,
   User,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { TopContactBar, TopBarDivider } from "@/components/layout/TopContactBar";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SupportedLanguage } from "@/lib/i18n/translations";
 import { useLocation } from "@/lib/location/LocationContext";
@@ -56,6 +57,9 @@ const COMPACT_AT = 40;
 /** Shared timing for the compact-header animation (off for reduced motion). */
 const SHRINK_TRANSITION = "duration-300 ease-out motion-reduce:transition-none";
 
+/** Elements the drawer focus trap cycles through. */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
 // Header palette (kept local so the reference look is easy to tweak)
 const NAV_TEXT = "text-[#0F3D24] dark:text-gray-100";
 const NAV_HOVER = "hover:text-[#0A5C2E] dark:hover:text-[#1EB55E]";
@@ -89,13 +93,19 @@ function useEscape(active: boolean, handler: () => void) {
 
 // ─── Swat location selector (uses the shared LocationContext) ───────────────
 
-function LocationSelector({ align = "left" }: { align?: "left" | "right" }) {
+interface LocationSelectorProps {
+  /** `bar`: compact pill in the navbar. `drawer`: full-width field in the menu drawer. */
+  variant?: "bar" | "drawer";
+}
+
+function LocationSelector({ variant = "bar" }: LocationSelectorProps) {
   const { location, setLocation } = useLocation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null!);
   const refs = useMemo(() => [ref], []);
   const listId = useId();
   const close = useCallback(() => setOpen(false), []);
+  const inDrawer = variant === "drawer";
 
   useOutsideClick(refs, close);
   useEscape(open, close);
@@ -106,7 +116,7 @@ function LocationSelector({ align = "left" }: { align?: "left" | "right" }) {
   };
 
   return (
-    <div className="relative" ref={ref}>
+    <div className={`relative ${inDrawer ? "w-full" : "min-w-0"}`} ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -114,10 +124,20 @@ function LocationSelector({ align = "left" }: { align?: "left" | "right" }) {
         aria-haspopup="listbox"
         aria-controls={listId}
         aria-label={`Service location: ${location}. Change location`}
-        className={`flex items-center gap-1.5 h-10 pl-3 pr-2.5 sm:pl-3.5 sm:pr-3 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] bg-white dark:bg-transparent text-[15px] font-bold ${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2`}
+        className={`flex items-center rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] bg-white dark:bg-transparent font-bold ${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18] ${
+          inDrawer
+            ? "w-full h-11 gap-2 px-4 text-[15px]"
+            : "h-10 gap-1 md:gap-1.5 pl-2 pr-1.5 min-[400px]:pl-2.5 min-[400px]:pr-2 md:pl-3 md:pr-2.5 text-sm"
+        }`}
       >
-        <MapPin className="w-[18px] h-[18px] flex-shrink-0 text-[#0A5C2E] dark:text-[#1EB55E] fill-[#0A5C2E] dark:fill-[#1EB55E] [&_circle]:fill-white dark:[&_circle]:fill-[#111F18]" />
-        <span className="max-w-[6.5rem] sm:max-w-[9rem] truncate">{location}</span>
+        <MapPin className="w-4 h-4 flex-shrink-0 text-[#0A5C2E] dark:text-[#1EB55E] fill-[#0A5C2E] dark:fill-[#1EB55E] [&_circle]:fill-white dark:[&_circle]:fill-[#111F18]" />
+        <span
+          className={`truncate ${
+            inDrawer ? "flex-1 text-left" : "max-w-[2.5rem] min-[400px]:max-w-[5rem] md:max-w-[6rem] lg:max-w-[4.5rem] xl:max-w-[7rem]"
+          }`}
+        >
+          {location}
+        </span>
         <ChevronDown
           strokeWidth={2.5}
           className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
@@ -126,8 +146,8 @@ function LocationSelector({ align = "left" }: { align?: "left" | "right" }) {
 
       {open && (
         <div
-          className={`absolute top-full mt-2 z-[60] w-56 max-w-[calc(100vw-2rem)] bg-white dark:bg-[#111F18] rounded-xl border border-gray-100 dark:border-[#24382E] shadow-[0_10px_30px_-8px_rgba(15,61,36,0.25)] overflow-hidden ${
-            align === "left" ? "left-0" : "right-0"
+          className={`absolute top-full mt-2 z-[60] bg-white dark:bg-[#111F18] rounded-xl border border-gray-100 dark:border-[#24382E] shadow-[0_10px_30px_-8px_rgba(15,61,36,0.25)] overflow-hidden ${
+            inDrawer ? "left-0 right-0" : "right-0 w-56 max-w-[calc(100vw-2rem)]"
           }`}
         >
           <ul
@@ -171,10 +191,70 @@ function LocationSelector({ align = "left" }: { align?: "left" | "right" }) {
   );
 }
 
+// ─── Utility buttons (theme toggle + menu) ──────────────────────────────────
+
+type Tone = "onGreen" | "onWhite";
+
+const UTILITY_BASE =
+  "inline-flex items-center justify-center w-10 h-10 flex-shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2";
+
+const UTILITY_TONE: Record<Tone, string> = {
+  onGreen:
+    "text-white hover:bg-white/15 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B4A28]",
+  onWhite: `${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 ${NAV_HOVER} focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]`,
+};
+
+interface UtilityButtonsProps {
+  tone: Tone;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
+  menuOpen: boolean;
+  onOpenMenu: () => void;
+  drawerId: string;
+}
+
+/** Theme toggle, a thin divider, then the hamburger (always the last item). */
+function UtilityButtons({ tone, theme, onToggleTheme, menuOpen, onOpenMenu, drawerId }: UtilityButtonsProps) {
+  const cls = `${UTILITY_BASE} ${UTILITY_TONE[tone]}`;
+  const sunCls = tone === "onGreen" ? "text-white" : "text-amber-500 dark:text-amber-400";
+  // On the white bar at 1024–1279px the theme toggle gives its room to the nav
+  // links; it stays available in the menu drawer.
+  const laptopHide = tone === "onWhite" ? "lg:max-xl:hidden" : "";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        className={`${cls} ${laptopHide}`}
+        aria-label="Toggle dark mode"
+        aria-pressed={theme === "dark"}
+      >
+        {theme === "dark" ? <Sun className={`w-5 h-5 ${sunCls}`} /> : <Moon className="w-5 h-5" />}
+      </button>
+      {tone === "onGreen" ? (
+        <TopBarDivider />
+      ) : (
+        <span aria-hidden="true" className={`w-px h-6 flex-shrink-0 bg-[#0F3D24]/25 dark:bg-[#345041] ${laptopHide}`} />
+      )}
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        className={cls}
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        aria-controls={drawerId}
+      >
+        <Menu className="w-[22px] h-[22px]" />
+      </button>
+    </>
+  );
+}
+
 // ─── Desktop nav link styling ───────────────────────────────────────────────
 
 /** Desktop nav link: dark-green text; amber underline marks the active page. */
-const LINK_CLS = `group relative flex items-center gap-1 px-3 2xl:px-4 py-2 text-[15px] font-bold whitespace-nowrap transition-colors ${NAV_TEXT} ${NAV_HOVER} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] rounded-md`;
+const LINK_CLS = `group relative flex items-center gap-1 px-1.5 xl:px-3 py-2 text-sm xl:text-[15px] font-bold whitespace-nowrap transition-colors ${NAV_TEXT} ${NAV_HOVER} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] rounded-md`;
 
 function Underline({ active }: { active: boolean }) {
   return (
@@ -190,27 +270,30 @@ function Underline({ active }: { active: boolean }) {
 // ─── Auth buttons ───────────────────────────────────────────────────────────
 
 const LOGIN_CLS =
-  "inline-flex items-center justify-center gap-1.5 h-10 px-5 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] text-[#0F3D24] dark:text-[#1EB55E] text-[15px] font-bold hover:bg-[#0F3D24] hover:text-white dark:hover:bg-[#1EB55E] dark:hover:text-[#111F18] transition-colors active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2";
+  "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] text-[#0F3D24] dark:text-[#1EB55E] text-sm font-bold whitespace-nowrap hover:bg-[#0F3D24] hover:text-white dark:hover:bg-[#1EB55E] dark:hover:text-[#111F18] transition-colors active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]";
 
 const SIGNUP_CLS =
-  "inline-flex items-center justify-center h-10 px-6 rounded-full bg-[#F5A623] hover:bg-[#E8951A] text-[#1B2A1F] text-[15px] font-bold shadow-sm hover:shadow-md transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A623] focus-visible:ring-offset-2";
+  "inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#F5A623] hover:bg-[#E8951A] text-[#1B2A1F] text-sm font-bold whitespace-nowrap shadow-sm hover:shadow-md transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A623] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function Navbar() {
   const pathname = usePathname();
   const { language, setLanguage, theme, toggleTheme } = useLanguage();
+  const drawerId = useId();
 
   const [compact, setCompact] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  /** True once the green top bar is fully out of view (always true on phones, where it is not shown). */
+  const [topBarHidden, setTopBarHidden] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const servicesRef = useRef<HTMLDivElement>(null!);
-  const langRef = useRef<HTMLDivElement>(null!);
   const servicesRefs = useMemo(() => [servicesRef], []);
-  const langRefs = useMemo(() => [langRef], []);
 
   // Compact header after scrolling past COMPACT_AT. One rAF per frame at most;
   // React skips the re-render when the value has not changed.
@@ -231,341 +314,367 @@ export function Navbar() {
     };
   }, []);
 
+  // Track whether the green top bar is on screen, so the utility buttons are
+  // shown in exactly one place: the top bar, or the sticky white navbar.
+  useEffect(() => {
+    const el = topBarRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setTopBarHidden(!entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Close menus on route change
   useEffect(() => {
-    setMobileOpen(false);
+    setDrawerOpen(false);
     setServicesOpen(false);
   }, [pathname]);
 
-  // Outside-click handlers
   useOutsideClick(servicesRefs, useCallback(() => setServicesOpen(false), []));
-  useOutsideClick(langRefs, useCallback(() => setLangOpen(false), []));
+
+  const openDrawer = useCallback(() => {
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setServicesOpen(false);
+    setDrawerOpen(true);
+  }, []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  // Drawer: lock page scroll, focus the close button, trap Tab, close on Escape,
+  // and hand focus back to the button that opened it.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const { body } = document;
+    const prevOverflow = body.style.overflow;
+    body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+      const panel = drawerRef.current;
+      if (e.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.getClientRects().length > 0
+      );
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const outside = !panel.contains(active);
+      if (e.shiftKey && (active === first || outside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || outside)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      body.style.overflow = prevOverflow;
+      const opener = returnFocusRef.current;
+      if (opener && opener.isConnected && opener.getClientRects().length > 0) opener.focus();
+    };
+  }, [drawerOpen]);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href.split("?")[0]);
 
-  const mobileLinkCls = (href: string) =>
-    `flex items-center px-3 py-2.5 rounded-lg text-[15px] font-semibold transition-colors ${
+  const drawerLinkCls = (href: string) =>
+    `flex items-center px-3 py-2.5 rounded-lg text-[15px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] ${
       isActive(href)
         ? "bg-green-50 dark:bg-green-950/40 text-[#0A5C2E] dark:text-[#1EB55E] border-l-[3px] border-[#F5A623]"
         : "text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40"
     }`;
 
-  const iconBtnCls =
-    "p-2 rounded-full text-[#0F3D24] dark:text-gray-300 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-[#0A5C2E] dark:hover:text-[#1EB55E] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E]";
+  const utilityProps = {
+    theme,
+    onToggleTheme: toggleTheme,
+    menuOpen: drawerOpen,
+    onOpenMenu: openDrawer,
+    drawerId,
+  };
 
   return (
-    // The sticky wrapper always reserves the full-size header height (bar + 1px
-    // border), so shrinking the header never moves the page content below it.
-    // It ignores pointer events so the strip uncovered by the shrink stays clickable.
-    <div className="sticky top-0 z-40 h-[65px] xl:h-[77px] pointer-events-none">
-    <header
-      className={`pointer-events-auto w-full border-b transition-[background-color,box-shadow,border-color] ${SHRINK_TRANSITION} ${
-        compact
-          ? "bg-white/85 dark:bg-[#111F18]/85 backdrop-blur-md border-gray-200/80 dark:border-[#24382E] shadow-[0_8px_24px_-12px_rgba(15,61,36,0.28)]"
-          : "bg-white dark:bg-[#111F18] border-gray-100 dark:border-[#24382E]/60 shadow-[0_2px_6px_-2px_rgba(0,0,0,0.06)]"
-      }`}
-    >
-      <nav
-        aria-label="Main navigation"
-        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-3 min-w-0 transition-[height] ${SHRINK_TRANSITION} ${
-          compact ? "h-14 xl:h-16" : "h-16 xl:h-[76px]"
-        }`}
-      >
-        {/* ── LEFT: Logo ─────────────────────────────────────────────────── */}
-        <div
-          className={`flex-shrink-0 origin-left rtl:origin-right transition-transform ${SHRINK_TRANSITION} ${
-            compact ? "scale-[0.86]" : ""
+    <>
+      <TopContactBar barRef={topBarRef} actions={<UtilityButtons tone="onGreen" {...utilityProps} />} />
+
+      {/* The sticky wrapper always reserves the full-size header height (bar + 1px
+          border), so shrinking the header never moves the page content below it.
+          It ignores pointer events so the strip uncovered by the shrink stays clickable. */}
+      <div className="sticky top-0 z-40 h-[57px] md:h-[65px] pointer-events-none">
+        <header
+          className={`pointer-events-auto w-full border-b transition-[background-color,box-shadow,border-color] ${SHRINK_TRANSITION} ${
+            compact
+              ? "bg-white/85 dark:bg-[#111F18]/85 backdrop-blur-md border-gray-200/80 dark:border-[#24382E] shadow-[0_8px_24px_-12px_rgba(15,61,36,0.28)]"
+              : "bg-white dark:bg-[#111F18] border-gray-100 dark:border-[#24382E]/60 shadow-[0_2px_6px_-2px_rgba(0,0,0,0.06)]"
           }`}
         >
-          {/* Very narrow phones (<360px) keep the compact size so nothing overflows */}
-          <span className="flex min-[360px]:hidden">
-            <Logo size="sm" showTagline={false} />
-          </span>
-          <span className="hidden min-[360px]:flex sm:hidden">
-            <Logo size="navSm" showTagline={false} />
-          </span>
-          <span className="hidden sm:flex">
-            <Logo size="nav" showTagline={false} />
-          </span>
+          <nav
+            aria-label="Main navigation"
+            className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-3 min-w-0 transition-[height] ${SHRINK_TRANSITION} ${
+              compact ? "h-[52px] md:h-14" : "h-14 md:h-16"
+            }`}
+          >
+            {/* ── LEFT: Logo ─────────────────────────────────────────────── */}
+            <div
+              className={`flex-shrink-0 flex items-center origin-left rtl:origin-right transition-transform ${SHRINK_TRANSITION} ${
+                compact ? "scale-90" : ""
+              }`}
+            >
+              {/* Narrow phones (<400px) use the small logo so nothing overflows */}
+              <span className="flex min-[400px]:hidden">
+                <Logo size="sm" showTagline={false} />
+              </span>
+              <span className="hidden min-[400px]:flex md:hidden">
+                <Logo size="navSm" showTagline={false} />
+              </span>
+              <span className="hidden md:flex">
+                <Logo size="nav" showTagline={false} />
+              </span>
+            </div>
+
+            {/* ── CENTER: Nav links (desktop) ─────────────────────────────── */}
+            <div className="hidden lg:flex items-center gap-0 xl:gap-1 2xl:gap-2 flex-1 justify-center min-w-0">
+              <Link href="/" className={LINK_CLS} aria-current={isActive("/") ? "page" : undefined}>
+                Home
+                <Underline active={isActive("/")} />
+              </Link>
+
+              <Link href="/about" className={LINK_CLS} aria-current={isActive("/about") ? "page" : undefined}>
+                About Us
+                <Underline active={isActive("/about")} />
+              </Link>
+
+              {/* Services dropdown */}
+              <div className="relative" ref={servicesRef}>
+                <button
+                  type="button"
+                  onClick={() => setServicesOpen((v) => !v)}
+                  className={LINK_CLS}
+                  aria-expanded={servicesOpen}
+                  aria-haspopup="true"
+                >
+                  Services
+                  <ChevronDown
+                    strokeWidth={2.5}
+                    className={`w-4 h-4 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`}
+                  />
+                  <Underline active={isActive("/services")} />
+                </button>
+
+                {servicesOpen && (
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-60 bg-white dark:bg-[#111F18] rounded-xl border border-gray-100 dark:border-[#24382E] shadow-[0_10px_30px_-8px_rgba(15,61,36,0.25)] overflow-hidden z-[60]">
+                    <Link
+                      href="/services"
+                      onClick={() => setServicesOpen(false)}
+                      className="flex items-center justify-between px-4 py-3 text-xs font-semibold text-[#0A5C2E] dark:text-[#1EB55E] bg-green-50 dark:bg-green-950/40 hover:bg-green-100 dark:hover:bg-green-950/60 transition-colors"
+                    >
+                      View All Services
+                      <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
+                    </Link>
+                    <div className="py-1">
+                      {SERVICE_CATEGORIES.map((cat) => {
+                        const Icon = cat.icon;
+                        return (
+                          <Link
+                            key={cat.href}
+                            href={cat.href}
+                            onClick={() => setServicesOpen(false)}
+                            className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-[#0A5C2E] dark:hover:text-[#1EB55E] transition-colors"
+                          >
+                            <Icon className="w-4 h-4 text-[#0A5C2E] dark:text-[#1EB55E] flex-shrink-0" />
+                            {cat.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href="/become-provider"
+                className={LINK_CLS}
+                aria-current={isActive("/become-provider") ? "page" : undefined}
+              >
+                Become a Provider
+                <Underline active={isActive("/become-provider")} />
+              </Link>
+            </div>
+
+            {/* ── RIGHT: Location, Login, Sign Up (+ utilities when the top bar is gone) ── */}
+            <div
+              className={`flex items-center gap-1 md:gap-3 ml-auto min-w-0 flex-shrink-0 origin-right rtl:origin-left transition-transform ${SHRINK_TRANSITION} ${
+                compact ? "scale-[0.92]" : ""
+              }`}
+            >
+              <LocationSelector />
+
+              <Link href="/login" className={`hidden md:inline-flex ${LOGIN_CLS}`}>
+                <User aria-hidden="true" className="w-4 h-4 lg:max-xl:hidden" />
+                Login
+              </Link>
+              <Link href="/register" className={`hidden md:inline-flex ${SIGNUP_CLS}`}>
+                Sign Up
+              </Link>
+
+              {/* Phones: always here (no top bar). Tablet/desktop: only once the top bar has scrolled away. */}
+              <div className={`${topBarHidden ? "flex" : "flex md:hidden"} items-center gap-1 md:-mr-2`}>
+                <UtilityButtons tone="onWhite" {...utilityProps} />
+              </div>
+            </div>
+          </nav>
+        </header>
+      </div>
+
+      {/* ── MENU DRAWER (all sizes) ─────────────────────────────────────────── */}
+      <div
+        aria-hidden="true"
+        onClick={closeDrawer}
+        className={`fixed inset-0 z-[80] bg-[#06140C]/50 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none ${
+          drawerOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      />
+      <div
+        ref={drawerRef}
+        id={drawerId}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Site menu"
+        // Opening: visibility flips instantly (so focus can move in); closing: it
+        // waits for the slide-out to finish.
+        className={`fixed inset-y-0 right-0 z-[90] w-[88vw] max-w-sm flex flex-col bg-white dark:bg-[#111F18] shadow-[-12px_0_40px_-12px_rgba(6,20,12,0.45)] duration-300 ease-out motion-reduce:transition-none ${
+          drawerOpen ? "translate-x-0 visible transition-transform" : "translate-x-full invisible transition-[transform,visibility]"
+        }`}
+      >
+        {/* Drawer header */}
+        <div className="flex items-center justify-between gap-3 h-16 px-4 sm:px-5 border-b border-gray-100 dark:border-[#24382E] flex-shrink-0">
+          <Logo size="navSm" showTagline={false} />
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={closeDrawer}
+            className={`${UTILITY_BASE} ${UTILITY_TONE.onWhite} -mr-1`}
+            aria-label="Close menu"
+          >
+            <X className="w-[22px] h-[22px]" />
+          </button>
         </div>
 
-        {/* ── CENTER: Nav links (desktop) ─────────────────────────────────── */}
-        <div className="hidden xl:flex items-center gap-1 2xl:gap-3 flex-1 justify-center">
-          <Link href="/" className={LINK_CLS} aria-current={isActive("/") ? "page" : undefined}>
-            Home
-            <Underline active={isActive("/")} />
-          </Link>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-5">
+          {/* Location */}
+          <section aria-labelledby={`${drawerId}-loc`}>
+            <h2 id={`${drawerId}-loc`} className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Your area
+            </h2>
+            <LocationSelector variant="drawer" />
+          </section>
 
-          <Link href="/about" className={LINK_CLS} aria-current={isActive("/about") ? "page" : undefined}>
-            About Us
-            <Underline active={isActive("/about")} />
-          </Link>
+          {/* Navigation */}
+          <nav aria-label="Menu" className="space-y-1">
+            <Link href="/" onClick={closeDrawer} className={drawerLinkCls("/")}>
+              Home
+            </Link>
+            <Link href="/about" onClick={closeDrawer} className={drawerLinkCls("/about")}>
+              About Us
+            </Link>
 
-          {/* Services dropdown */}
-          <div className="relative" ref={servicesRef}>
-            <button
-              type="button"
-              onClick={() => setServicesOpen((v) => !v)}
-              className={LINK_CLS}
-              aria-expanded={servicesOpen}
-              aria-haspopup="true"
-            >
-              Services
-              <ChevronDown
-                strokeWidth={2.5}
-                className={`w-4 h-4 transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`}
-              />
-              <Underline active={isActive("/services")} />
-            </button>
-
-            {servicesOpen && (
-              <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-60 bg-white dark:bg-[#111F18] rounded-xl border border-gray-100 dark:border-[#24382E] shadow-[0_10px_30px_-8px_rgba(15,61,36,0.25)] overflow-hidden z-[60]">
-                <Link
-                  href="/services"
-                  onClick={() => setServicesOpen(false)}
-                  className="flex items-center justify-between px-4 py-3 text-xs font-semibold text-[#0A5C2E] dark:text-[#1EB55E] bg-green-50 dark:bg-green-950/40 hover:bg-green-100 dark:hover:bg-green-950/60 transition-colors"
-                >
-                  View All Services
-                  <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
-                </Link>
-                <div className="py-1">
-                  {SERVICE_CATEGORIES.map((cat) => {
-                    const Icon = cat.icon;
-                    return (
+            <div>
+              <Link href="/services" onClick={closeDrawer} className={`justify-between ${drawerLinkCls("/services")}`}>
+                Services
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+              <ul className="mt-1 ml-4 pl-3 border-l-2 border-green-100 dark:border-green-900/60 space-y-0.5">
+                {SERVICE_CATEGORIES.map((cat) => {
+                  const Icon = cat.icon;
+                  return (
+                    <li key={cat.href}>
                       <Link
-                        key={cat.href}
                         href={cat.href}
-                        onClick={() => setServicesOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-[#0A5C2E] dark:hover:text-[#1EB55E] transition-colors"
+                        onClick={closeDrawer}
+                        className="flex items-center gap-2.5 px-2 py-2 rounded-md text-sm text-gray-700 dark:text-gray-300 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-[#0A5C2E] dark:hover:text-[#1EB55E] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E]"
                       >
                         <Icon className="w-4 h-4 text-[#0A5C2E] dark:text-[#1EB55E] flex-shrink-0" />
                         {cat.label}
                       </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Link
-            href="/become-provider"
-            className={LINK_CLS}
-            aria-current={isActive("/become-provider") ? "page" : undefined}
-          >
-            Become a Provider
-            <Underline active={isActive("/become-provider")} />
-          </Link>
-        </div>
-
-        {/* ── RIGHT (desktop): Location | Lang, Theme | Login, Sign Up ────── */}
-        <div
-          className={`hidden xl:flex items-center gap-2 flex-shrink-0 origin-right rtl:origin-left transition-transform ${SHRINK_TRANSITION} ${
-            compact ? "scale-[0.92]" : ""
-          }`}
-        >
-          <LocationSelector align="left" />
-
-          {/* Language picker (compact) */}
-          <div className="relative" ref={langRef}>
-            <button
-              type="button"
-              onClick={() => setLangOpen((v) => !v)}
-              className={iconBtnCls}
-              aria-label="Change Language"
-              aria-expanded={langOpen}
-            >
-              <Globe className="w-[18px] h-[18px]" />
-            </button>
-
-            {langOpen && (
-              <div className="absolute top-full right-0 mt-2.5 w-40 bg-white dark:bg-[#111F18] rounded-xl border border-gray-100 dark:border-[#24382E] shadow-lg overflow-hidden z-[60]">
-                <div className="py-1">
-                  {LANGUAGES.map((l) => (
-                    <button
-                      key={l.code}
-                      type="button"
-                      onClick={() => {
-                        setLanguage(l.code);
-                        setLangOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 text-sm transition-colors flex items-center justify-between ${
-                        language === l.code
-                          ? "bg-green-50 dark:bg-green-950/40 text-[#0A5C2E] dark:text-[#1EB55E] font-semibold"
-                          : "text-gray-700 dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40"
-                      }`}
-                    >
-                      {l.native}
-                      {language === l.code && <Check className="w-4 h-4" />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Theme toggle */}
-          <button type="button" onClick={toggleTheme} className={iconBtnCls} aria-label="Toggle Light/Dark Mode">
-            {theme === "dark" ? <Sun className="w-[18px] h-[18px] text-amber-400" /> : <Moon className="w-[18px] h-[18px]" />}
-          </button>
-
-          {/* Vertical separator */}
-          <span aria-hidden="true" className="w-px h-7 bg-[#0F3D24]/40 dark:bg-[#345041] mx-2" />
-
-          <Link href="/login" className={LOGIN_CLS}>
-            <User className="w-[18px] h-[18px]" />
-            Login
-          </Link>
-          <Link href="/register" className={SIGNUP_CLS}>
-            Sign Up
-          </Link>
-        </div>
-
-        {/* ── RIGHT (mobile/tablet): Location, auth (md+), theme, hamburger ── */}
-        <div
-          className={`flex xl:hidden items-center gap-1.5 sm:gap-2 ml-auto min-w-0 origin-right rtl:origin-left transition-transform ${SHRINK_TRANSITION} ${
-            compact ? "scale-[0.92]" : ""
-          }`}
-        >
-          <LocationSelector align="right" />
-
-          <Link href="/login" className={`hidden md:inline-flex ${LOGIN_CLS} !h-9 !px-4`}>
-            <User className="w-4 h-4" />
-            Login
-          </Link>
-          <Link href="/register" className={`hidden md:inline-flex ${SIGNUP_CLS} !h-9 !px-4`}>
-            Sign Up
-          </Link>
-
-          <button type="button" onClick={toggleTheme} className={`hidden sm:inline-flex ${iconBtnCls}`} aria-label="Toggle Theme">
-            {theme === "dark" ? <Sun className="w-[18px] h-[18px] text-amber-400" /> : <Moon className="w-[18px] h-[18px]" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            className="p-2 rounded-lg border border-gray-200 dark:border-[#345041] text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors flex-shrink-0"
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </nav>
-
-      {/* ── MOBILE / TABLET DRAWER ────────────────────────────────────────── */}
-      {mobileOpen && (
-        <div className="xl:hidden border-t border-gray-100 dark:border-[#24382E] bg-white dark:bg-[#111F18] shadow-lg max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1">
-            <Link href="/" onClick={() => setMobileOpen(false)} className={mobileLinkCls("/")}>
-              Home
-            </Link>
-
-            <Link href="/about" onClick={() => setMobileOpen(false)} className={mobileLinkCls("/about")}>
-              About Us
-            </Link>
-
-            {/* Services accordion */}
-            <div>
-              <button
-                type="button"
-                onClick={() => setMobileServicesOpen((v) => !v)}
-                className={`w-full justify-between ${mobileLinkCls("/services")}`}
-                aria-expanded={mobileServicesOpen}
-              >
-                Services
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${mobileServicesOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-
-              {mobileServicesOpen && (
-                <div className="mt-1 ml-4 pl-3 border-l-2 border-green-100 dark:border-green-900/60 space-y-0.5">
-                  <Link
-                    href="/services"
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-2 text-sm font-semibold text-[#0A5C2E] dark:text-[#1EB55E] hover:underline"
-                  >
-                    All Services →
-                  </Link>
-                  {SERVICE_CATEGORIES.map((cat) => {
-                    const Icon = cat.icon;
-                    return (
-                      <Link
-                        key={cat.href}
-                        href={cat.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2.5 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-[#0A5C2E] dark:hover:text-[#1EB55E] transition-colors"
-                      >
-                        <Icon className="w-3.5 h-3.5 text-[#0A5C2E] dark:text-[#1EB55E] flex-shrink-0" />
-                        {cat.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
 
-            <Link
-              href="/become-provider"
-              onClick={() => setMobileOpen(false)}
-              className={mobileLinkCls("/become-provider")}
-            >
+            <Link href="/become-provider" onClick={closeDrawer} className={drawerLinkCls("/become-provider")}>
               Become a Provider
             </Link>
+            <Link href="/contact" onClick={closeDrawer} className={drawerLinkCls("/contact")}>
+              Contact
+            </Link>
+          </nav>
 
-            {/* Theme (phones only — shown in the bar from sm up) */}
+          {/* Preferences */}
+          <section aria-labelledby={`${drawerId}-prefs`} className="space-y-3">
+            <h2 id={`${drawerId}-prefs`} className="px-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Preferences
+            </h2>
             <button
               type="button"
               onClick={toggleTheme}
-              className="sm:hidden w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-[15px] font-semibold text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors"
+              aria-pressed={theme === "dark"}
+              className="w-full flex items-center gap-3 px-3 h-11 rounded-lg border border-gray-200 dark:border-[#345041] text-[15px] font-semibold text-[#0F3D24] dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E]"
             >
-              {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-              {theme === "dark" ? "Light mode" : "Dark mode"}
+              {theme === "dark" ? <Sun className="w-[18px] h-[18px] text-amber-400" /> : <Moon className="w-[18px] h-[18px]" />}
+              <span className="flex-1 text-left">Dark mode</span>
+              <span
+                aria-hidden="true"
+                className={`relative w-10 h-6 rounded-full transition-colors ${
+                  theme === "dark" ? "bg-[#1EB55E]" : "bg-gray-300"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    theme === "dark" ? "translate-x-4" : ""
+                  }`}
+                />
+              </span>
             </button>
-
-            {/* Language picker */}
-            <div className="pt-2">
-              <p className="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                Language
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 px-1">
-                {LANGUAGES.map((l) => (
-                  <button
-                    key={l.code}
-                    type="button"
-                    onClick={() => {
-                      setLanguage(l.code);
-                      setMobileOpen(false);
-                    }}
-                    className={`py-2 rounded-lg text-sm font-medium border transition-colors ${
-                      language === l.code
-                        ? "border-[#0A5C2E] dark:border-[#1EB55E] bg-green-50 dark:bg-green-950/40 text-[#0A5C2E] dark:text-[#1EB55E]"
-                        : "border-gray-200 dark:border-[#345041] text-gray-600 dark:text-gray-300 hover:border-[#0A5C2E] dark:hover:border-[#1EB55E]"
-                    }`}
-                  >
-                    {l.native}
-                  </button>
-                ))}
-              </div>
+            <div role="group" aria-label="Language" className="grid grid-cols-2 gap-2">
+              {LANGUAGES.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => setLanguage(l.code)}
+                  aria-pressed={language === l.code}
+                  className={`h-10 rounded-lg text-sm font-medium border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] ${
+                    language === l.code
+                      ? "border-[#0A5C2E] dark:border-[#1EB55E] bg-green-50 dark:bg-green-950/40 text-[#0A5C2E] dark:text-[#1EB55E]"
+                      : "border-gray-200 dark:border-[#345041] text-gray-700 dark:text-gray-300 hover:border-[#0A5C2E] dark:hover:border-[#1EB55E]"
+                  }`}
+                >
+                  {l.native}
+                </button>
+              ))}
             </div>
-
-            {/* Auth buttons (phones — tablet shows them in the bar) */}
-            <div className="md:hidden pt-3 mt-2 border-t border-gray-100 dark:border-[#24382E] grid grid-cols-2 gap-2.5">
-              <Link href="/login" onClick={() => setMobileOpen(false)} className={`${LOGIN_CLS} w-full`}>
-                <User className="w-4 h-4" />
-                Login
-              </Link>
-              <Link href="/register" onClick={() => setMobileOpen(false)} className={`${SIGNUP_CLS} w-full`}>
-                Sign Up
-              </Link>
-            </div>
-          </div>
+          </section>
         </div>
-      )}
-    </header>
-    </div>
+
+        {/* Auth */}
+        <div className="flex-shrink-0 grid grid-cols-2 gap-3 px-4 sm:px-5 py-4 border-t border-gray-100 dark:border-[#24382E]">
+          <Link href="/login" onClick={closeDrawer} className={`${LOGIN_CLS} w-full`}>
+            <User className="w-4 h-4" />
+            Login
+          </Link>
+          <Link href="/register" onClick={closeDrawer} className={`${SIGNUP_CLS} w-full`}>
+            Sign Up
+          </Link>
+        </div>
+      </div>
+    </>
   );
 }
 

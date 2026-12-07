@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import "@/styles/globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { LocationProvider } from "@/lib/location/LocationContext";
-import { TopContactBar } from "@/components/layout/TopContactBar";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingWhatsApp } from "@/components/common/FloatingWhatsApp";
@@ -57,9 +56,7 @@ export default function RootLayout({
         <LanguageProvider>
           <LocationProvider>
           <div className="flex flex-col min-h-screen">
-            {/* Slim Top Contact Bar */}
-            <TopContactBar />
-            {/* Main Navbar */}
+            {/* Green top bar + main navbar + menu drawer */}
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />

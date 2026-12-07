@@ -40,9 +40,9 @@ export function Logo({
       taglineSize: "text-[11px]",
     },
     nav: {
-      icon: 46,
-      height: 46,
-      fontSize: "text-[1.8rem]",
+      icon: 40,
+      height: 40,
+      fontSize: "text-[1.5rem]",
       taglineSize: "text-xs",
     },
     md: {
