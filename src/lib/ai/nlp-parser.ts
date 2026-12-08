@@ -85,7 +85,7 @@ export async function parseServiceIntent(
               content: `You are KaamSaathi NLP parser for home services in Swat, Pakistan.
 Parse user problem queries (written in English, Urdu, Pashto, or Roman Urdu) into JSON matching this exact structure:
 {
-  "category": "electrician"|"plumber"|"ac-technician"|"carpenter"|"solar"|"painter"|"cleaning"|"appliance",
+  "category": "electrician"|"plumber"|"ac-technician"|"carpenter"|"solar"|"painter"|"nanny"|"appliance",
   "location": "Mingora"|"Saidu Sharif"|"Kanju"|"Barikot"|"Madyan"|"Fizagat"|"Swat General",
   "urgency": "low"|"medium"|"high"|"emergency",
   "detectedSymptoms": ["short description of issues"],

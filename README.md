@@ -11,12 +11,12 @@ KaamSaathi is a modern, verified full-stack web marketplace designed to solve th
 
 The platform bridges local households with government CNIC-audited and skill-verified technicians (Ustads) across 8 critical trade categories:
 1. Electrician (wiring, circuit breakers, solar/UPS)
-2. Plumber (concealed pipe leaks, geysers, sanitary fittings)
-3. AC Technician (inverter gas refill, PCB repair, deep chemical wash)
-4. Carpenter (woodcraft, lacquer polish, locks, cabinetry)
-5. Solar & Inverter (net-metering, battery diagnostics, solar arrays)
-6. Painter & Finisher (wall putty, moisture/seelan dampness, weather sheet)
-7. Deep Cleaning (water tank sanitation, sofa wash)
+2. Nanny & Home Care (trusted nannies for child care and home care)
+3. Plumber (concealed pipe leaks, geysers, sanitary fittings)
+4. AC Technician (inverter gas refill, PCB repair, deep chemical wash)
+5. Carpenter (woodcraft, lacquer polish, locks, cabinetry)
+6. Solar & Inverter (net-metering, battery diagnostics, solar arrays)
+7. Painter & Finisher (wall putty, moisture/seelan dampness, weather sheet)
 8. Appliance Repair (washing machines, microwave ovens, refrigerators)
 
 ---
@@ -34,12 +34,12 @@ Copy `.env.example` to `.env.local` and fill in the values from **Supabase → P
 `.env.local` is git-ignored. The secret (service role) key is only read by `npm run seed:demo`; it is never used by the web app.
 
 ### 3. Apply the database migrations (once)
-Run the four files in `supabase/migrations/` **in order**. Pick one option:
+Run every file in `supabase/migrations/` **in filename order**. Pick one option:
 
 **Option A: SQL Editor (no install)**
 1. Open your project at supabase.com → **SQL Editor** → **New query**.
 2. Paste the whole of `20261129000001_schema.sql` and click **Run**.
-3. Repeat for `…000002_functions.sql`, then `…000003_rls.sql`, then `…000004_seed_reference.sql`.
+3. Repeat for `…000002_functions.sql`, `…000003_rls.sql`, `…000004_seed_reference.sql`, `…000005_grants.sql` and `20261208000001_nanny_home_care.sql`.
 4. Check under **Table Editor**: `categories` has 8 rows and `areas` has 13.
 
 **Option B: Supabase CLI**

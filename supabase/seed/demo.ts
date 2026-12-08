@@ -5,7 +5,7 @@
  *   npm run seed:demo -- --remove   delete every demo account and its data
  *
  * Creates login accounts (password: password123) for the demo buttons on /login,
- * five demo providers, jobs, quotes, bookings, reviews, a complaint and fraud
+ * six demo providers, jobs, quotes, bookings, reviews, a complaint and fraud
  * flags. Every row uses a fixed id, so re-running resets the demo data instead
  * of duplicating it. Real users and the reference data (categories, areas,
  * plans from migration 0004) are never touched.
@@ -56,6 +56,7 @@ const U = {
   shah: uid(103),
   bakht: uid(104),
   tariq: uid(105),
+  shaista: uid(106),
   admin: uid(900),
 };
 const J = { ac: uid(201), breaker: uid(202), plumbingPast: uid(203), upsLead: uid(204), clinicLead: uid(205), rashidPast: uid(206) };
@@ -96,6 +97,7 @@ const users: DemoUser[] = [
   { id: U.shah, email: "shah.plumber@kaamsaathi.pk", role: "provider", fullName: "Shah Faisal", phone: "0348-9988776", areaId: "kanju", address: "Airport Road, Kanju", categoryId: "plumber" },
   { id: U.bakht, email: "bakht.carpenter@kaamsaathi.pk", role: "provider", fullName: "Bakht Zada", phone: "0342-5544332", areaId: "barikot", address: "Bazaar Barikot", categoryId: "carpenter" },
   { id: U.tariq, email: "tariq.solar@kaamsaathi.pk", role: "provider", fullName: "Tariq Mehmood", phone: "0341-7788990", areaId: "saidu-sharif", address: "Near Wadudia Hall, Saidu Sharif", categoryId: "solar" },
+  { id: U.shaista, email: "shaista.nanny@kaamsaathi.pk", role: "provider", fullName: "Shaista Bibi", phone: "0343-6655441", areaId: "mingora", address: "Gulkada, Mingora", categoryId: "nanny" },
   { id: U.admin, email: "admin@kaamsaathi.pk", role: "admin", fullName: "KaamSaathi Admin", phone: "0340-0000000", areaId: "mingora", address: "" },
 ];
 
@@ -105,6 +107,7 @@ const providers = [
   { id: U.shah, business_name: "Faisal Sanitary & Master Plumbing", cnic: "15602-9871234-5", areas: ["kanju", "mingora", "barikot"], skills: ["PPRC / CPVC Hot & Cold Piping", "Water Tank Float Automation", "Geyser Installation & Descaling", "Underground Leak Detection"], experience_years: 12, hourly_rate: 700, approved: true, is_promoted: false, subscription_tier: "basic" as const, bio: "Master sanitary technician serving Swat valley for 12 years. Specialized in high-pressure bathroom fittings and Turkish concealed flush cisterns." },
   { id: U.bakht, business_name: "Zada Woodcraft & Furniture Clinic", cnic: "15601-3322110-7", areas: ["barikot", "mingora", "saidu-sharif"], skills: ["Door Lock Replacement", "Custom Kitchen Cabinets", "Wood Lacquer Polish", "Sofa Frame Repair", "Ceiling Panels"], experience_years: 15, hourly_rate: 900, approved: true, is_promoted: false, subscription_tier: "basic" as const, bio: "Generational Swati craftsman. Specializes in traditional Swati deodar woodwork as well as sleek contemporary MDF and UV sheet kitchen installations." },
   { id: U.tariq, business_name: "Tariq Green Energy & Solar Systems", cnic: "15602-4455667-9", areas: ["saidu-sharif", "mingora", "kanju", "fizagat", "madyan"], skills: ["Net Metering Setup", "Hybrid Inverter Config", "Lithium Battery Banking", "Solar Angle Optimization", "Lightning Arrestor"], experience_years: 6, hourly_rate: 1500, approved: false, is_promoted: false, subscription_tier: "pro" as const, bio: "PEC registered solar associate. Expert in 3kW to 20kW on-grid and hybrid solar installations tailored for Swat's climate and load variations." },
+  { id: U.shaista, business_name: "Shaista Nanny & Home Care", cnic: "15602-8866442-4", areas: ["mingora"], skills: ["Infant & Toddler Care", "School Pick-up & Homework Help", "Children's Meals", "Light Home Help", "Full day: PKR 3,000/day"], experience_years: 8, hourly_rate: 400, approved: true, is_promoted: false, subscription_tier: "basic" as const, bio: "Caring and patient nanny from Mingora with 8 years of experience looking after babies and young children. First-aid trained, punctual and trusted by local families. Rates: PKR 400 per hour or PKR 3,000 per day." },
 ];
 
 const mask = (cnic: string) => `${cnic.slice(0, 5)}-*******-${cnic.slice(-1)}`;
@@ -180,7 +183,19 @@ async function removeDemoUsers() {
 }
 
 // ─── seed ───────────────────────────────────────────────────────────────────
+async function assertCategoriesReady() {
+  const needed = users
+    .map((u) => u.categoryId)
+    .filter((c, i, all): c is string => !!c && all.indexOf(c) === i);
+  const rows = check("check categories", await db.from("categories").select("id").in("id", needed));
+  const missing = needed.filter((id) => !rows.some((r) => r.id === id));
+  if (missing.length) {
+    throw new Error(`categories missing: ${missing.join(", ")}. Run the newest file in supabase/migrations first.`);
+  }
+}
+
 async function seed() {
+  await assertCategoriesReady();
   console.log("Creating demo accounts and profiles…");
   for (const u of users) await ensureUser(u);
   await assertAccountsReady();

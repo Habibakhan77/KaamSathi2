@@ -38,10 +38,13 @@ export const CATEGORY_KEYWORDS: Record<string, string[]> = {
     "پینٹ", "رنگ", "سیلن", "پٹین", "دیواریں",
     "رنګمال", "رنګ", "دیوالونه"
   ],
-  "cleaning": [
-    "clean", "cleaning", "safai", "tank wash", "sofa wash", "carpet", "deep clean",
-    "صفائی", "دھلائی", "ٹینکی کی صفائی", "قالین",
-    "صفائي", "مینځل", "ټانکي صفائي"
+  "nanny": [
+    // Phrases only: the parser matches substrings, so short words such as
+    // "aya" would also hit "gaya" / "aaya".
+    "nanny", "babysitter", "baby sitter", "child care", "childcare", "bachon ki dekh bhal",
+    "bachon ki dekhbhal", "home care", "elderly care", "caregiver",
+    "نینی", "بے بی سٹر", "بچوں کی دیکھ بھال", "گھریلو دیکھ بھال",
+    "د ماشومانو ساتنه", "ماشومان ساتل"
   ],
   "appliance": [
     "fridge", "refrigerator", "washing machine", "microwave", "oven", "dispenser",

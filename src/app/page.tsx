@@ -78,6 +78,12 @@ export default function HomePage() {
       alt: "Electrician in a hard hat testing a wall-mounted electrical meter",
     },
     {
+      id: "nanny",
+      name: "Nanny & Home Care",
+      image: "/images/services/nanny.jpg",
+      alt: "Nanny caring for a young child at home",
+    },
+    {
       id: "plumber",
       name: "Plumbing & Sanitary",
       image: "/services/plumber.webp",
@@ -108,15 +114,9 @@ export default function HomePage() {
       alt: "Painter rolling yellow paint onto an interior wall",
     },
     {
-      id: "cleaning",
-      name: "Deep Cleaning",
-      image: "/services/cleaning.webp",
-      alt: "Cleaner mopping the floor of a bright living room",
-    },
-    {
       id: "appliance",
       name: "Appliance Repair",
-      image: "/services/appliance.webp",
+      image: "/images/services/appliance.jpg",
       alt: "Technician with gloves working inside a washing machine drum",
     },
   ];

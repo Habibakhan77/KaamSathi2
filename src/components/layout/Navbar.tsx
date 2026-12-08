@@ -16,7 +16,7 @@ import {
   Sun,
   Moon,
   Paintbrush,
-  Sparkles,
+  Baby,
   Wrench,
   Check,
   User,
@@ -34,12 +34,12 @@ import { DEFAULT_REGION, SWAT_AREAS, SelectedLocation } from "@/lib/location/swa
 
 const SERVICE_CATEGORIES = [
   { label: "Electrician", href: "/services?cat=electrician", icon: Zap },
+  { label: "Nanny & Home Care", href: "/services?cat=nanny", icon: Baby },
   { label: "Plumbing & Sanitary", href: "/services?cat=plumber", icon: Droplets },
   { label: "AC & Refrigeration", href: "/services?cat=ac-technician", icon: Wind },
   { label: "Carpenter & Wood", href: "/services?cat=carpenter", icon: Hammer },
   { label: "Solar & Inverter", href: "/services?cat=solar", icon: Sun },
   { label: "Painter & Finisher", href: "/services?cat=painter", icon: Paintbrush },
-  { label: "Deep Cleaning", href: "/services?cat=cleaning", icon: Sparkles },
   { label: "Appliance Repair", href: "/services?cat=appliance", icon: Wrench },
 ];
 

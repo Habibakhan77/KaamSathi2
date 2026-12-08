@@ -58,7 +58,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   carpenter: "Carpenter",
   solar: "Solar Technician",
   painter: "Painter",
-  cleaning: "Cleaning",
+  nanny: "Nanny & Home Care",
   appliance: "Appliance Repair",
 };
 
@@ -120,7 +120,7 @@ export function detectCategory(text: string): string | null {
       "ac-technician": ["ac repair", "ac service", "air conditioning", "ac technician"],
       carpenter: ["carpentry", "carpenters"],
       painter: ["painter", "painting"],
-      cleaning: ["cleaner", "cleaners"],
+      nanny: ["nannies", "babysitting", "nanny chahiye", "aya chahiye"],
       appliance: ["appliance", "appliances"],
       solar: ["solar panel", "solar system"],
     };
@@ -176,7 +176,7 @@ const PROVIDER_NOUN: Record<string, [string, string]> = {
   carpenter: ["carpenter", "carpenters"],
   solar: ["solar technician", "solar technicians"],
   painter: ["painter", "painters"],
-  cleaning: ["cleaning provider", "cleaning providers"],
+  nanny: ["nanny", "nannies"],
   appliance: ["appliance repair technician", "appliance repair technicians"],
 };
 

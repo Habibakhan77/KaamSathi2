@@ -19,7 +19,7 @@
  */
 
 import type { LucideIcon } from "lucide-react";
-import { Wind, Zap, Droplets, Hammer, Sparkles } from "lucide-react";
+import { Wind, Zap, Droplets, Hammer, Baby } from "lucide-react";
 
 export interface HeroSlideCta {
   /** Button label */
@@ -136,19 +136,19 @@ export const HERO_SLIDES: HeroSlide[] = [
     badge: "Wood · Polish · Paint",
   },
   {
-    id: "cleaning",
+    id: "home-care",
     image: {
       src: "/hero/hero-cleaner-appliance.webp",
-      alt: "Professional cleaner deep-cleaning a sofa with an extraction machine",
+      alt: "Home care professional at work in a bright living room",
       position: "72% center",
     },
-    category: "Cleaning & Appliances",
-    icon: Sparkles,
-    heading: "A Cleaner Home Starts with Trusted Professionals",
+    category: "Home Care & Appliances",
+    icon: Baby,
+    heading: "Caring Help for Your Home, From Trusted Professionals",
     headingHighlight: "Trusted Professionals",
     description:
-      "Book dependable deep-cleaning, water tank, and home appliance repair services in Swat.",
-    primaryCta: { label: "Find Cleaning Services", href: "/services?cat=cleaning" },
+      "Book a trusted nanny for child care and home care, or a verified technician for appliance repair in Swat.",
+    primaryCta: { label: "Find a Nanny", href: "/services?cat=nanny" },
     secondaryCta: { label: "Appliance Repair", href: "/services?cat=appliance" },
     badge: "Home & Appliance",
   },

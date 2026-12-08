@@ -60,7 +60,7 @@ All database access goes through the typed functions in `src/lib/supabase/querie
 ## Supabase
 
 - **Migrations** live in `supabase/migrations/` and run in filename order:
-  `…0001_schema`, `…0002_functions`, `…0003_rls`, `…0004_seed_reference` (8 categories, 13 Swat areas, plans) and `…0005_grants`. You can run them by pasting each file into the SQL Editor, or with `npx supabase db push`. Add a schema change as a **new** migration file. Do not edit migrations that have already been applied.
+  `…0001_schema`, `…0002_functions`, `…0003_rls`, `…0004_seed_reference` (8 categories, 13 Swat areas, plans), `…0005_grants` and `20261208000001_nanny_home_care` (replaces Deep Cleaning, id `cleaning`, with Nanny & Home Care, id `nanny`, shown second). You can run them by pasting each file into the SQL Editor, or with `npx supabase db push`. Add a schema change as a **new** migration file. Do not edit migrations that have already been applied.
 - After a schema change, regenerate the types:
   `npx supabase gen types typescript --project-id <ref> --schema public > src/lib/supabase/database.types.ts`
 - **RLS does the access control.** For example, a provider only sees a job as a lead when `is_open_lead_for_me` matches it to their trade and service areas.
@@ -106,7 +106,7 @@ All demo accounts use the password `password123`.
 | Provider | `provider@kaamsaathi.pk` | Rashid Khan, a verified electrician in Saidu Sharif who serves Saidu Sharif, Mingora and Kanju |
 | Admin | `admin@kaamsaathi.pk` | KaamSaathi Admin |
 
-The seed also creates the customers Sardar Ali and Dr. Karim, plus the providers Gulzar Ahmed (AC), Shah Faisal (plumber), Bakht Zada (carpenter) and Tariq Mehmood (solar, verification still pending).
+The seed also creates the customers Sardar Ali and Dr. Karim, plus the providers Gulzar Ahmed (AC), Shah Faisal (plumber), Bakht Zada (carpenter), Shaista Bibi (nanny in Mingora) and Tariq Mehmood (solar, verification still pending).
 
 ### Demo flow
 
