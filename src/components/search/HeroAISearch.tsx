@@ -33,6 +33,7 @@ import { DEFAULT_REGION, SWAT_AREAS, type SelectedLocation } from "@/lib/locatio
 import { AIParseResponse } from "@/lib/ai/nlp-parser";
 import { ProviderMatchResult } from "@/lib/ai/matcher";
 import { pluralize } from "@/lib/format";
+import { AI_SEARCH_EVENT, AI_SEARCH_PARAM } from "./aiSearchHandoff";
 
 /** Popular Swat problems. `query` is exactly what gets sent to the AI search. */
 const POPULAR_SEARCHES: { query: string; label: string; area: string; icon: LucideIcon }[] = [
@@ -156,11 +157,41 @@ export function HeroAISearch() {
     executeSearch(presetText);
   };
 
+  // Queries handed over by the navbar search overlay: `/?ask=…` on arrival, or
+  // an event while already on the homepage. The ref keeps the latest
+  // executeSearch (language/location) without re-subscribing.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const executeSearchRef = useRef(executeSearch);
+  executeSearchRef.current = executeSearch;
+  useEffect(() => {
+    const run = (q: string) => {
+      setQuery(q);
+      executeSearchRef.current(q);
+      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const asked = params.get(AI_SEARCH_PARAM);
+    if (asked?.trim()) {
+      params.delete(AI_SEARCH_PARAM);
+      const rest = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+      run(asked.trim());
+    }
+
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q === "string" && q.trim()) run(q.trim());
+    };
+    window.addEventListener(AI_SEARCH_EVENT, onAsk);
+    return () => window.removeEventListener(AI_SEARCH_EVENT, onAsk);
+  }, []);
+
   const isActive = isListening || isLoading;
   const trendingLabel = t.hero.trending.replace(/[:：]\s*$/, "");
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div ref={rootRef} className="mx-auto w-full max-w-6xl scroll-mt-28">
       {/* ── AI Search Bar ── */}
       <div className="group relative">
         {/* Brand glow ring (focus / listening / searching) */}
