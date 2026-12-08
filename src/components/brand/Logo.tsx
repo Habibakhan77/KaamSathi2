@@ -11,8 +11,6 @@ export interface LogoProps {
   className?: string;
   href?: string;
   showTagline?: boolean;
-  /** Replaces the translated tagline (shown in brand green) when `showTagline` is on. */
-  tagline?: string;
 }
 
 export function Logo({
@@ -21,7 +19,6 @@ export function Logo({
   className = "",
   href = "/",
   showTagline = false,
-  tagline,
 }: LogoProps) {
   const { theme, t } = useLanguage();
 
@@ -136,13 +133,11 @@ export function Logo({
           </div>
           {showTagline && (
             <span
-              className={`tracking-normal ${currentSize.taglineSize} ${
-                tagline
-                  ? `mt-1 font-semibold ${isDark ? "text-[#5FD9A3]" : "text-[#087A45]"}`
-                  : `mt-0.5 font-medium ${isDark ? "text-[#B8C9C0]" : "text-[#3E4F47]"}`
+              className={`font-medium tracking-normal mt-0.5 ${currentSize.taglineSize} ${
+                isDark ? "text-[#B8C9C0]" : "text-[#3E4F47]"
               }`}
             >
-              {tagline ?? t.brand.tagline}
+              {t.brand.tagline}
             </span>
           )}
         </div>
