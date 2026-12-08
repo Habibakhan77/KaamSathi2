@@ -72,6 +72,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Mobile quick-help button: out of the way while the mobile menu or a modal is open */
+html.ks-menu-open .ks-fab,
+body:has([aria-modal="true"]) .ks-fab {
+  display: none;
+}
+
 /* Headings typography */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-jakarta);

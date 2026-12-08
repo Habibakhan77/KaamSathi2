@@ -218,7 +218,8 @@ export function HeroCarousel({
       className={`relative isolate w-full overflow-hidden bg-[#F4F8F7] dark:bg-[#0B1A16] touch-pan-y ${className}`}
     >
       {/* Fixed-height track: prevents layout shift between slides */}
-      <div className="relative h-[640px] md:h-[560px] lg:h-[620px] xl:h-[660px]">
+      {/* Phones: 240px image band + stacked text, sized so the longest slide clears the controls */}
+      <div className="relative h-[748px] min-[380px]:h-[744px] min-[420px]:h-[700px] sm:h-[690px] md:h-[560px] lg:h-[620px] xl:h-[660px]">
         {slides.map((slide, i) => {
           const active = i === index;
           const shouldRenderImage =
@@ -244,8 +245,8 @@ export function HeroCarousel({
               }`}
               style={{ transitionDuration: `${transitionDuration}ms` }}
             >
-              {/* ── Background image (top band on mobile, full-bleed md+) ── */}
-              <div className="absolute inset-x-0 top-0 h-[44%] overflow-hidden md:inset-0 md:h-full">
+              {/* ── Background image (short top band on mobile, full-bleed md+) ── */}
+              <div className="absolute inset-x-0 top-0 h-[240px] overflow-hidden sm:h-[260px] md:inset-0 md:h-full">
                 <div
                   className={`absolute inset-0 transition-transform ease-out will-change-transform ${
                     active && hasMounted ? "scale-100" : "scale-[1.08]"
@@ -274,7 +275,7 @@ export function HeroCarousel({
                 {/* Mobile: fade image into the content panel */}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#F4F8F7] to-transparent dark:from-[#0B1A16] md:hidden"
+                  className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F4F8F7] to-transparent dark:from-[#0B1A16] md:hidden"
                 />
                 {/* Tablet+: soft brand wash behind the text column */}
                 <div
@@ -296,22 +297,22 @@ export function HeroCarousel({
 
               {/* ── Text overlay ── */}
               <div
-                className={`relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-20 font-sans sm:px-6 md:justify-center lg:px-8 ${
-                  overlapBottom ? "md:pb-32 md:pt-6" : "md:pb-16"
+                className={`relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-start px-4 pb-20 pt-[256px] font-sans sm:px-6 sm:pt-[276px] md:justify-center lg:px-8 ${
+                  overlapBottom ? "md:pb-32 md:pt-6" : "md:pb-16 md:pt-0"
                 }`}
               >
                 <div className="max-w-[560px] md:max-w-[460px] lg:max-w-[560px] xl:max-w-[600px]">
                   {/* Category + badge */}
                   <div
-                    className={`mb-3 flex flex-wrap items-center gap-2 md:mb-5 ${enterClass}`}
+                    className={`mb-2.5 flex flex-wrap items-center gap-1.5 md:mb-5 md:gap-2 ${enterClass}`}
                     style={enter(150)}
                   >
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F5C4D]/15 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0F5C4D] shadow-sm backdrop-blur-sm sm:text-xs dark:border-[#1FA971]/30 dark:bg-[#1FA971]/15 dark:text-[#7FE3B5]">
-                      {Icon && <Icon className="h-3.5 w-3.5 text-[#1FA971]" aria-hidden="true" />}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#0F5C4D]/15 bg-white/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F5C4D] shadow-sm backdrop-blur-sm md:gap-1.5 md:px-3 md:py-1 md:text-xs dark:border-[#1FA971]/30 dark:bg-[#1FA971]/15 dark:text-[#7FE3B5]">
+                      {Icon && <Icon className="h-3 w-3 text-[#1FA971] md:h-3.5 md:w-3.5" aria-hidden="true" />}
                       {slide.category}
                     </span>
                     {slide.badge && (
-                      <span className="inline-flex items-center rounded-full bg-[#F5A524] px-2.5 py-1 text-[11px] font-bold text-[#3A2600] shadow-sm sm:text-xs">
+                      <span className="inline-flex items-center rounded-full bg-[#F5A524] px-2 py-0.5 text-[10px] font-bold text-[#3A2600] shadow-sm md:px-2.5 md:py-1 md:text-xs">
                         {slide.badge}
                       </span>
                     )}
@@ -320,7 +321,7 @@ export function HeroCarousel({
                   {/* Heading */}
                   <h2
                     dir="auto"
-                    className={`font-heading text-[26px] font-extrabold !leading-[1.15] tracking-tight text-[#0B2E27] sm:text-4xl md:text-[40px] lg:text-5xl xl:text-[56px] xl:!leading-[1.08] dark:text-white ${enterClass}`}
+                    className={`font-heading text-[28px] font-extrabold !leading-[1.12] tracking-tight text-[#0B2E27] min-[380px]:text-[30px] sm:text-[32px] md:text-[40px] md:!leading-[1.15] lg:text-5xl xl:text-[56px] xl:!leading-[1.08] dark:text-white ${enterClass}`}
                     style={enter(250)}
                   >
                     {renderHeading(slide.heading, slide.headingHighlight)}
@@ -329,7 +330,7 @@ export function HeroCarousel({
                   {/* Description */}
                   <p
                     dir="auto"
-                    className={`mt-3 line-clamp-3 max-w-[46ch] text-sm leading-relaxed text-[#3A524C] sm:text-base md:mt-5 md:line-clamp-none md:text-lg dark:text-[#C3D6CF] ${enterClass}`}
+                    className={`mt-2.5 line-clamp-3 max-w-[46ch] text-[15px] leading-relaxed text-[#3A524C] md:mt-5 md:line-clamp-none md:text-lg dark:text-[#C3D6CF] ${enterClass}`}
                     style={enter(350)}
                   >
                     {slide.description}
@@ -337,13 +338,13 @@ export function HeroCarousel({
 
                   {/* Buttons */}
                   <div
-                    className={`mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3 md:mt-8 ${enterClass}`}
+                    className={`mt-5 flex flex-col gap-3 md:mt-8 md:flex-row md:flex-wrap md:items-center ${enterClass}`}
                     style={enter(450)}
                   >
                     <Link
                       href={slide.primaryCta.href}
                       tabIndex={active ? 0 : -1}
-                      className="group inline-flex grow items-center justify-center gap-2 rounded-xl bg-[#0F5C4D] sm:grow-0 px-5 py-3 text-sm font-bold text-white shadow-[0_12px_28px_-10px_rgba(15,92,77,0.7)] transition-all hover:-translate-y-0.5 hover:bg-[#0B4A3E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F8F7] active:translate-y-0 sm:px-6 sm:py-3.5 sm:text-[15px] dark:bg-[#1FA971] dark:text-[#04241D] dark:hover:bg-[#28C083] dark:focus-visible:ring-offset-[#0B1A16]"
+                      className="group inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0F5C4D] px-5 text-[15px] font-bold text-white shadow-[0_12px_28px_-10px_rgba(15,92,77,0.7)] transition-all hover:-translate-y-0.5 hover:bg-[#0B4A3E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F8F7] active:translate-y-0 md:h-auto md:w-auto md:px-6 md:py-3.5 dark:bg-[#1FA971] dark:text-[#04241D] dark:hover:bg-[#28C083] dark:focus-visible:ring-offset-[#0B1A16]"
                     >
                       {slide.primaryCta.label}
                       <ArrowRight
@@ -355,7 +356,7 @@ export function HeroCarousel({
                       <Link
                         href={slide.secondaryCta.href}
                         tabIndex={active ? 0 : -1}
-                        className="inline-flex grow items-center justify-center rounded-xl border border-[#0F5C4D]/20 sm:grow-0 bg-white/85 px-5 py-3 text-sm font-bold text-[#0F5C4D] shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-[#0F5C4D]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1FA971] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F8F7] sm:px-6 sm:py-3.5 sm:text-[15px] dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 dark:focus-visible:ring-offset-[#0B1A16]"
+                        className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#0F5C4D]/20 bg-white/85 px-5 text-[15px] font-bold text-[#0F5C4D] shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-[#0F5C4D]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1FA971] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F8F7] md:h-auto md:w-auto md:px-6 md:py-3.5 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 dark:focus-visible:ring-offset-[#0B1A16]"
                       >
                         {slide.secondaryCta.label}
                       </Link>
@@ -365,12 +366,12 @@ export function HeroCarousel({
                   {/* Trust points */}
                   {trustPoints.length > 0 && (
                     <ul
-                      className={`mt-8 hidden flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-[#33504A] lg:flex dark:text-[#B5CBC3] ${enterClass}`}
+                      className={`mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] font-medium text-[#33504A] md:hidden lg:mt-8 lg:flex lg:gap-x-5 lg:gap-y-2 lg:text-sm dark:text-[#B5CBC3] ${enterClass}`}
                       style={enter(550)}
                     >
                       {trustPoints.map((point) => (
-                        <li key={point} className="inline-flex items-center gap-1.5">
-                          <CheckCircle2 className="h-4 w-4 text-[#1FA971]" aria-hidden="true" />
+                        <li key={point} className="inline-flex items-center gap-1 whitespace-nowrap lg:gap-1.5">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1FA971] lg:h-4 lg:w-4" aria-hidden="true" />
                           {point}
                         </li>
                       ))}
@@ -401,7 +402,7 @@ export function HeroCarousel({
                     aria-label={`Go to slide ${i + 1}: ${slide.category}`}
                     aria-current={active ? "true" : undefined}
                     aria-controls={`hero-slide-${slide.id}`}
-                    className="group flex h-8 items-center px-1 focus-visible:outline-none"
+                    className="group flex h-11 min-w-[44px] items-center justify-center px-1 focus-visible:outline-none md:h-8 md:min-w-0 md:justify-start"
                   >
                     <span
                       className={`relative block h-2 overflow-hidden rounded-full transition-all duration-500 group-focus-visible:ring-2 group-focus-visible:ring-[#F5A524] group-focus-visible:ring-offset-2 ${
@@ -442,7 +443,7 @@ export function HeroCarousel({
                 onClick={() => setUserPaused((p) => !p)}
                 aria-label={userPaused ? "Resume automatic slide rotation" : "Pause automatic slide rotation"}
                 aria-pressed={userPaused}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-[#0F5C4D] transition-colors hover:bg-[#0F5C4D]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] dark:text-white dark:hover:bg-white/10"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-[#0F5C4D] transition-colors md:h-10 md:w-10 hover:bg-[#0F5C4D]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] dark:text-white dark:hover:bg-white/10"
               >
                 {userPaused ? (
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -454,7 +455,7 @@ export function HeroCarousel({
                 type="button"
                 onClick={prev}
                 aria-label="Previous slide"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F5C4D]/5 text-[#0F5C4D] transition-all hover:bg-[#0F5C4D] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] dark:bg-white/5 dark:text-white dark:hover:bg-[#1FA971] dark:hover:text-[#04241D]"
+                className="hidden h-10 w-10 md:flex items-center justify-center rounded-full bg-[#0F5C4D]/5 text-[#0F5C4D] transition-all hover:bg-[#0F5C4D] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] dark:bg-white/5 dark:text-white dark:hover:bg-[#1FA971] dark:hover:text-[#04241D]"
               >
                 <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
               </button>
@@ -462,7 +463,7 @@ export function HeroCarousel({
                 type="button"
                 onClick={next}
                 aria-label="Next slide"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0F5C4D] text-white transition-all hover:bg-[#0B4A3E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] dark:bg-[#1FA971] dark:text-[#04241D] dark:hover:bg-[#28C083]"
+                className="hidden h-10 w-10 md:flex items-center justify-center rounded-full bg-[#0F5C4D] text-white transition-all hover:bg-[#0B4A3E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A524] dark:bg-[#1FA971] dark:text-[#04241D] dark:hover:bg-[#28C083]"
               >
                 <ChevronRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
               </button>

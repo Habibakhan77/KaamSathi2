@@ -14,9 +14,10 @@ export function FloatingWhatsApp() {
   );
 
   return (
-    // Bottom-right, stacked directly above the Support Assistant launcher (58px button + 14px gap).
+    // Tablet/desktop only: bottom-right, stacked directly above the Support Assistant launcher
+    // (58px button + 14px gap). Phones get one combined quick-help button (see SupportAssistant).
     <div
-      className={`fixed right-4 sm:right-6 bottom-[calc(88px+env(safe-area-inset-bottom))] sm:bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 ${
+      className={`fixed right-4 sm:right-6 bottom-[calc(88px+env(safe-area-inset-bottom))] sm:bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 hidden md:flex items-center gap-2 ${
         isRTL ? "flex-row-reverse" : ""
       }`}
     >

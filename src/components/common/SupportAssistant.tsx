@@ -2,9 +2,11 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Headset, Minus, RotateCcw, Send, X } from "lucide-react";
+import { ChevronDown, Headset, MessageCircleQuestion, Minus, RotateCcw, Send, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useLocation } from "@/lib/location/LocationContext";
+import { contactConfig, getWhatsAppUrl } from "@/config/contact";
+import { SocialGlyph } from "@/components/brand/SocialIcons";
 
 /**
  * Floating KaamSaathi Support Assistant: a headset launcher (bottom-right) that opens a live chat.
@@ -52,17 +54,31 @@ export function SupportAssistant() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Phones (<768px): one combined quick-help button with a small menu.
+  const [fabMenuOpen, setFabMenuOpen] = useState(false);
+  const [fabScrolledAway, setFabScrolledAway] = useState(false);
+
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const fabButtonRef = useRef<HTMLButtonElement>(null);
+  const fabRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const titleId = useId();
+  const fabMenuId = useId();
+  const waUrl = getWhatsAppUrl(contactConfig.phoneRaw, "Salam KaamSaathi! I need a verified service provider in Swat.");
+
+  // Return focus to whichever launcher is visible (desktop launcher or mobile quick-help button).
+  const focusLauncher = useCallback(() => {
+    const desktop = launcherRef.current;
+    (desktop && desktop.offsetParent !== null ? desktop : fabButtonRef.current)?.focus();
+  }, []);
 
   // Minimize keeps the conversation; Close also clears it.
   const minimize = useCallback(() => {
     setOpen(false);
-    launcherRef.current?.focus();
-  }, []);
+    focusLauncher();
+  }, [focusLauncher]);
 
   const closeAndReset = useCallback(() => {
     abortRef.current?.abort();
@@ -71,8 +87,48 @@ export function SupportAssistant() {
     setMessages([WELCOME]);
     setSuggestions(STARTER_SUGGESTIONS);
     setInput("");
-    launcherRef.current?.focus();
+    focusLauncher();
+  }, [focusLauncher]);
+
+  // Mobile quick-help: slide away while scrolling down, come back on scroll up.
+  useEffect(() => {
+    let last = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setFabScrolledAway(y > last && y > 120);
+      last = y;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
+
+  // Mobile quick-help menu: close on outside tap or Escape.
+  useEffect(() => {
+    if (!fabMenuOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (fabRef.current && !fabRef.current.contains(e.target as Node)) setFabMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setFabMenuOpen(false);
+      fabButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [fabMenuOpen]);
 
   // Escape minimizes; focus the input when opened.
   useEffect(() => {
@@ -162,7 +218,7 @@ export function SupportAssistant() {
         role="dialog"
         aria-labelledby={titleId}
         aria-hidden={!open}
-        className={`fixed z-50 bottom-[calc(86px+env(safe-area-inset-bottom))] sm:bottom-[calc(94px+env(safe-area-inset-bottom))] ${side} ${origin} w-[calc(100vw-2rem)] max-w-[400px] h-[min(600px,calc(100vh-8rem))] flex flex-col rounded-3xl bg-white dark:bg-[#111F18] border border-[#DCE9E0] dark:border-[#24382E] shadow-elevated overflow-hidden transition-all duration-200 ease-out ${
+        className={`fixed z-50 bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-[calc(94px+env(safe-area-inset-bottom))] ${side} ${origin} w-[calc(100vw-2rem)] max-w-[400px] h-[min(600px,calc(100vh-8rem))] flex flex-col rounded-3xl bg-white dark:bg-[#111F18] border border-[#DCE9E0] dark:border-[#24382E] shadow-elevated overflow-hidden transition-all duration-200 ease-out ${
           open ? "opacity-100 translate-y-0 scale-100 visible" : "opacity-0 translate-y-3 scale-95 invisible pointer-events-none"
         }`}
       >
@@ -309,7 +365,7 @@ export function SupportAssistant() {
         </form>
       </div>
 
-      {/* ── Launcher ───────────────────────────────────────────────────── */}
+      {/* ── Launcher (tablet/desktop) ─────────────────────────────────── */}
       <button
         ref={launcherRef}
         type="button"
@@ -318,10 +374,83 @@ export function SupportAssistant() {
         aria-expanded={open}
         aria-haspopup="dialog"
         title="Support Assistant"
-        className={`fixed z-50 bottom-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-[calc(24px+env(safe-area-inset-bottom))] ${side} w-[58px] h-[58px] rounded-full border-[3px] border-white bg-[#075B35] hover:bg-[#05482A] text-white shadow-[0_6px_18px_rgba(0,0,0,0.18)] flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300`}
+        className={`fixed z-50 bottom-[calc(16px+env(safe-area-inset-bottom))] sm:bottom-[calc(24px+env(safe-area-inset-bottom))] ${side} w-[58px] h-[58px] rounded-full border-[3px] border-white bg-[#075B35] hover:bg-[#05482A] text-white shadow-[0_6px_18px_rgba(0,0,0,0.18)] hidden md:flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300`}
       >
         {open ? <ChevronDown className="w-7 h-7" /> : <Headset className="w-7 h-7" strokeWidth={2.25} aria-hidden="true" />}
       </button>
+
+      {/* ── Quick help (phones): one 48px button → WhatsApp or Support Assistant ──
+          Hidden while the mobile menu or a modal is open (.ks-fab in globals.css)
+          and while scrolling down, so it never sits on top of content for long. */}
+      <div
+        ref={fabRef}
+        className={`ks-fab fixed z-50 right-4 bottom-[calc(16px+env(safe-area-inset-bottom))] flex flex-col items-end gap-2 md:hidden transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
+          fabScrolledAway && !fabMenuOpen && !open ? "translate-y-[calc(100%+24px)] opacity-0 pointer-events-none" : ""
+        }`}
+      >
+        {fabMenuOpen && !open && (
+          <div
+            id={fabMenuId}
+            role="menu"
+            aria-label="Get help"
+            className="w-60 overflow-hidden rounded-2xl border border-[#DCE9E0] bg-white p-1.5 shadow-elevated dark:border-[#24382E] dark:bg-[#111F18]"
+          >
+            <a
+              role="menuitem"
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setFabMenuOpen(false)}
+              className="flex min-h-[52px] items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-[#EEF5F0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075B35] dark:hover:bg-[#13281E]"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
+                <SocialGlyph platform="whatsapp" className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-[#151515] dark:text-[#F2F7F4]">WhatsApp</span>
+                <span className="block truncate text-xs text-[#3E4F47] dark:text-[#B8C9C0]">{contactConfig.phoneDisplay}</span>
+              </span>
+            </a>
+            <button
+              role="menuitem"
+              type="button"
+              onClick={() => {
+                setFabMenuOpen(false);
+                setOpen(true);
+              }}
+              className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-[#EEF5F0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075B35] dark:hover:bg-[#13281E]"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075B35] text-white">
+                <Headset className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-[#151515] dark:text-[#F2F7F4]">Support Assistant</span>
+                <span className="block truncate text-xs text-[#3E4F47] dark:text-[#B8C9C0]">Ask a quick question</span>
+              </span>
+            </button>
+          </div>
+        )}
+
+        <button
+          ref={fabButtonRef}
+          type="button"
+          onClick={() => {
+            if (open) minimize();
+            else setFabMenuOpen((v) => !v);
+          }}
+          aria-label={open ? "Minimize Support Assistant" : fabMenuOpen ? "Close help menu" : "Get help: WhatsApp or Support Assistant"}
+          aria-expanded={open || fabMenuOpen}
+          aria-haspopup={open ? "dialog" : "menu"}
+          aria-controls={open ? undefined : fabMenuId}
+          className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white bg-[#075B35] text-white shadow-[0_6px_18px_rgba(0,0,0,0.2)] transition-transform duration-200 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 dark:border-[#111F18]"
+        >
+          {open || fabMenuOpen ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <MessageCircleQuestion className="h-6 w-6" strokeWidth={2.1} aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </>
   );
 }

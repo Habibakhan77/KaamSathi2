@@ -376,6 +376,12 @@ export function Navbar() {
     setServicesOpen(false);
   }, [pathname]);
 
+  // Let other fixed UI (the mobile quick-help button) hide while the drawer is open.
+  useEffect(() => {
+    document.documentElement.classList.toggle("ks-menu-open", drawerOpen);
+    return () => document.documentElement.classList.remove("ks-menu-open");
+  }, [drawerOpen]);
+
   useOutsideClick(servicesRefs, useCallback(() => setServicesOpen(false), []));
 
   const openDrawer = useCallback(() => {
