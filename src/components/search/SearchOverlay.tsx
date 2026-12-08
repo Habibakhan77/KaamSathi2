@@ -8,20 +8,16 @@ import {
   Baby,
   CornerDownLeft,
   Droplets,
-  Hammer,
   Mic,
   MicOff,
-  Paintbrush,
   Search,
   Sparkles,
-  Sun,
   TrendingUp,
-  Tv,
   Wind,
-  Wrench,
   X,
   Zap,
 } from "lucide-react";
+import { categoryIcon } from "@/components/common/categoryIcons";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useCatalog } from "@/lib/api/hooks";
 import { CATEGORY_KEYWORDS } from "@/lib/ai/keywords";
@@ -38,20 +34,6 @@ const POPULAR_SEARCHES: { query: string; icon: LucideIcon }[] = [
   { query: "Nanny chahiye", icon: Baby },
   { query: "Pipe leakage", icon: Droplets },
 ];
-
-/** Lucide icon for each `categories.icon` value in the database. */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  Zap,
-  Wrench,
-  Wind,
-  Hammer,
-  Sun,
-  Paintbrush,
-  Sparkles,
-  Tv,
-  Baby,
-  Droplets,
-};
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -338,7 +320,7 @@ export function SearchOverlay({ onClose }: SearchOverlayProps) {
     };
 
     if (option.kind === "category") {
-      const Icon = CATEGORY_ICONS[option.category.icon] ?? Wrench;
+      const Icon = categoryIcon(option.category.icon);
       const count = pluralize(option.category.providerCount, "verified ustad");
       return (
         <div key={option.id} {...common} className={`${rowBase} ${rowState(active)}`}>

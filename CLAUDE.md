@@ -36,8 +36,8 @@ src/
     providers/[id], services, how-it-works, about, contact, become-provider, ai-assistant, docs
     api/                admin, ai/{chat,match,parse}, auth, bookings, catalog, complaints,
                         jobs, me, providers, quotes, reviews
-  components/           booking, brand (Logo), common, hero, layout (Navbar, Footer), search
-  config/               contact.ts (phone, WhatsApp, socials), heroSlides.ts
+  components/           booking, brand (Logo), common, home (homepage sections), layout (Navbar, Footer), search
+  config/               contact.ts (phone, WhatsApp, socials)
   lib/
     ai/                 nlp-parser, matcher, support-chat
     api/                client.ts, hooks.ts, route.ts (helpers for route handlers)
@@ -85,6 +85,7 @@ All database access goes through the typed functions in `src/lib/supabase/querie
 
 - **Primary:** dark green. `brand-600` is `#0A5C2E` (the logo green) and `brand-700` is `#064A25`. The full `brand-50…900` scale is in `tailwind.config.ts`.
 - **Accent:** amber. `accent-amber` is `#F5A524`, with `accent-amberHover` at `#E0931B`.
+- **Homepage, navbar, top bar and footer** use the `ks-*` colours in `tailwind.config.ts`: primary `#064E32`, secondary `#087A45`, golden accent `#F5B323`, background `#F7FAF8`, text `#17231D`, plus their dark-mode counterparts. Homepage sections live in `src/components/home/`.
 - Near-black `#151515`. Fonts: Inter (body), Plus Jakarta Sans (headings), Noto Nastaliq Urdu and Noto Naskh Arabic (Urdu and Pashto).
 - **Light and dark mode** both have to work. Use the semantic tokens (`bg-surface`, `text-themeText-primary`, `border-themeBorder` and so on, defined in `globals.css`) instead of raw greys. All text must meet WCAG AA contrast.
 - **The current homepage (`src/app/page.tsx` and its components) is the approved design and the style reference.** New pages should match its spacing, cards, shadows (`shadow-card`, `shadow-cardHover`), radii and typography. Do not redesign it unless asked.
