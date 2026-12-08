@@ -1,16 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export interface LogoProps {
   variant?: "full" | "icon-only" | "light" | "dark";
-  /** `navSm` / `nav` are the main-navbar sizes (phone / tablet+desktop). */
-  size?: "sm" | "navSm" | "md" | "nav" | "lg" | "xl";
+  /** `navSm` / `nav` / `header` are the main-navbar sizes (phone / laptop / desktop). */
+  size?: "sm" | "navSm" | "md" | "nav" | "header" | "lg" | "xl";
   className?: string;
   href?: string;
   showTagline?: boolean;
+  /** Thin golden swoosh under "Saathi" (main navbar). */
+  swoosh?: boolean;
 }
 
 export function Logo({
@@ -19,8 +21,12 @@ export function Logo({
   className = "",
   href = "/",
   showTagline = false,
+  swoosh = false,
 }: LogoProps) {
   const { theme, t } = useLanguage();
+  // Unique per instance: the navbar renders several logos (one per breakpoint) and a
+  // shared id would make the gradient resolve to a hidden copy and disappear.
+  const gradId = `ksIconGrad-${useId().replace(/:/g, "")}`;
 
   // Resolve active variant considering light/dark mode if not explicitly overridden
   const isDark = variant === "dark" || (variant === "full" && theme === "dark");
@@ -43,6 +49,12 @@ export function Logo({
       icon: 40,
       height: 40,
       fontSize: "text-[1.5rem]",
+      taglineSize: "text-xs",
+    },
+    header: {
+      icon: 46,
+      height: 46,
+      fontSize: "text-[1.7rem]",
       taglineSize: "text-xs",
     },
     md: {
@@ -80,7 +92,7 @@ export function Logo({
         aria-label="KaamSaathi Brand Mark"
       >
         <defs>
-          <linearGradient id={`ksIconGrad-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#0E6B37" />
             <stop offset="50%" stopColor="#0A5C2E" />
             <stop offset="100%" stopColor="#053C1D" />
@@ -88,7 +100,7 @@ export function Logo({
         </defs>
 
         {/* Rounded square container */}
-        <rect width="160" height="160" rx="36" fill={`url(#ksIconGrad-${size})`} />
+        <rect width="160" height="160" rx="36" fill={`url(#${gradId})`} />
 
         {/* House Roof & Eaves */}
         <path
@@ -127,8 +139,19 @@ export function Logo({
             <span className={isDark ? "text-[#F2F7F4]" : "text-[#151515]"}>
               Kaam
             </span>
-            <span className={isDark ? "text-[#1EB55E]" : "text-[#0A5C2E]"}>
+            <span className={`${swoosh ? "relative inline-block" : ""} ${isDark ? "text-[#1EB55E]" : "text-[#0A5C2E]"}`}>
               Saathi
+              {swoosh && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 120 12"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute -bottom-[0.34em] -left-[50%] h-[0.3em] w-[150%] text-[#F5B323]"
+                >
+                  {/* Brush stroke: thick on the left, tapering to a point on the right */}
+                  <path d="M2 10.5 C 30 4.5, 70 2, 118 3.2 C 74 4.6, 36 7.8, 5 11.8 Z" fill="currentColor" />
+                </svg>
+              )}
             </span>
           </div>
           {showTagline && (

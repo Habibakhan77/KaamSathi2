@@ -3,7 +3,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { DEFAULT_REGION, SelectedLocation, isSwatArea } from "./swat-areas";
 
-const STORAGE_KEY = "kaamsaathi_location";
+/**
+ * v2: everyone starts on "Swat" (all areas) once. The old key is cleared on
+ * first load; after that the user's own choice is remembered under this key.
+ */
+const STORAGE_KEY = "kaamsaathi_location_v2";
+const LEGACY_STORAGE_KEYS = ["kaamsaathi_location"];
 
 interface LocationContextType {
   /** "Swat" (whole district) or one of the 12 SWAT_AREAS. */
@@ -19,11 +24,13 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      // One-time reset: a location saved before v2 (e.g. "Kanju") is dropped.
+      for (const key of LEGACY_STORAGE_KEYS) localStorage.removeItem(key);
       const saved = localStorage.getItem(STORAGE_KEY);
       if (isSwatArea(saved)) {
         setLocationState(saved);
       } else if (saved) {
-        // Discard legacy values (e.g. "Lahore", "Fizagat") from the old city list.
+        // "Swat" or an unknown value: keep the default (all of Swat).
         localStorage.removeItem(STORAGE_KEY);
       }
     } catch {
