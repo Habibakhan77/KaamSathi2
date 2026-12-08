@@ -20,8 +20,10 @@ import {
   Wrench,
   Check,
   User,
+  Search,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { SearchOverlay } from "@/components/search/SearchOverlay";
 import { TopContactBar, TopBarDivider } from "@/components/layout/TopContactBar";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SupportedLanguage } from "@/lib/i18n/translations";
@@ -127,20 +129,21 @@ function LocationSelector({ variant = "bar" }: LocationSelectorProps) {
         className={`flex items-center rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] bg-white dark:bg-transparent font-bold ${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18] ${
           inDrawer
             ? "w-full h-11 gap-2 px-4 text-[15px]"
-            : "h-10 gap-1 md:gap-1.5 pl-2 pr-1.5 min-[400px]:pl-2.5 min-[400px]:pr-2 md:pl-3 md:pr-2.5 text-sm"
+            : // Narrow phones (<460px): a round pin-only button, so the search button fits
+              "h-10 w-10 justify-center min-[460px]:w-auto min-[460px]:justify-start gap-1 md:gap-1.5 min-[460px]:pl-2.5 min-[460px]:pr-2 md:pl-3 md:pr-2.5 text-sm"
         }`}
       >
         <MapPin className="w-4 h-4 flex-shrink-0 text-[#0A5C2E] dark:text-[#1EB55E] fill-[#0A5C2E] dark:fill-[#1EB55E] [&_circle]:fill-white dark:[&_circle]:fill-[#111F18]" />
         <span
           className={`truncate ${
-            inDrawer ? "flex-1 text-left" : "max-w-[2.5rem] min-[400px]:max-w-[5rem] md:max-w-[6rem] lg:max-w-[4.5rem] xl:max-w-[7rem]"
+            inDrawer ? "flex-1 text-left" : "hidden min-[460px]:inline max-w-[5rem] md:max-w-[6rem] lg:max-w-[4.5rem] xl:max-w-[7rem]"
           }`}
         >
           {location}
         </span>
         <ChevronDown
           strokeWidth={2.5}
-          className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${inDrawer ? "" : "hidden min-[460px]:block"} ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -234,7 +237,7 @@ function UtilityButtons({ tone, theme, onToggleTheme, menuOpen, onOpenMenu, draw
       {tone === "onGreen" ? (
         <TopBarDivider />
       ) : (
-        <span aria-hidden="true" className={`w-px h-6 flex-shrink-0 bg-[#0F3D24]/25 dark:bg-[#345041] ${laptopHide}`} />
+        <span aria-hidden="true" className={`w-px h-6 flex-shrink-0 bg-[#0F3D24]/25 dark:bg-[#345041] max-[399px]:hidden ${laptopHide}`} />
       )}
       <button
         type="button"
@@ -251,10 +254,51 @@ function UtilityButtons({ tone, theme, onToggleTheme, menuOpen, onOpenMenu, draw
   );
 }
 
+// ─── Search button ──────────────────────────────────────────────────────────
+
+interface SearchButtonProps {
+  onOpen: () => void;
+  open: boolean;
+  /** Grow into the "Search services… Ctrl K" pill on 1280px+ screens. */
+  pill?: boolean;
+  /** Platform shortcut hint, e.g. "Ctrl K" or "⌘ K". */
+  shortcut: string;
+  className?: string;
+}
+
+/** Opens the search overlay. Same outline style as the location button. */
+function SearchButton({ onOpen, open, pill = false, shortcut, className = "" }: SearchButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Search services"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-keyshortcuts="Control+K Meta+K"
+      className={`items-center justify-center h-10 w-10 flex-shrink-0 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] bg-white dark:bg-transparent ${NAV_TEXT} hover:bg-green-50 dark:hover:bg-green-950/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18] ${
+        pill ? "xl:w-auto xl:justify-start xl:gap-2 xl:pl-3 xl:pr-1.5" : ""
+      } ${className}`}
+    >
+      <Search strokeWidth={2.5} className="w-[18px] h-[18px] flex-shrink-0 text-[#0A5C2E] dark:text-[#1EB55E]" aria-hidden="true" />
+      {pill && (
+        <>
+          <span className="hidden xl:inline text-[13px] font-semibold whitespace-nowrap text-[#3E4F47] dark:text-gray-300">
+            Search services…
+          </span>
+          <kbd className="hidden xl:inline-flex items-center h-6 px-1.5 rounded-md border border-[#D5E3DD] dark:border-[#345041] bg-[#F4F8F7] dark:bg-[#0B1410] font-sans text-[11px] font-semibold text-[#3A524C] dark:text-gray-300 whitespace-nowrap">
+            {shortcut}
+          </kbd>
+        </>
+      )}
+    </button>
+  );
+}
+
 // ─── Desktop nav link styling ───────────────────────────────────────────────
 
 /** Desktop nav link: dark-green text; amber underline marks the active page. */
-const LINK_CLS = `group relative flex items-center gap-1 px-1.5 xl:px-3 py-2 text-sm xl:text-[15px] font-bold whitespace-nowrap transition-colors ${NAV_TEXT} ${NAV_HOVER} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] rounded-md`;
+const LINK_CLS = `group relative flex items-center gap-1 px-1 xl:px-3 py-2 text-sm xl:text-[15px] font-bold whitespace-nowrap transition-colors ${NAV_TEXT} ${NAV_HOVER} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] rounded-md`;
 
 function Underline({ active }: { active: boolean }) {
   return (
@@ -270,10 +314,10 @@ function Underline({ active }: { active: boolean }) {
 // ─── Auth buttons ───────────────────────────────────────────────────────────
 
 const LOGIN_CLS =
-  "inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] text-[#0F3D24] dark:text-[#1EB55E] text-sm font-bold whitespace-nowrap hover:bg-[#0F3D24] hover:text-white dark:hover:bg-[#1EB55E] dark:hover:text-[#111F18] transition-colors active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]";
+  "inline-flex items-center justify-center gap-1.5 h-10 px-4 lg:max-xl:px-3.5 rounded-full border-[1.5px] border-[#0F3D24] dark:border-[#1EB55E] text-[#0F3D24] dark:text-[#1EB55E] text-sm font-bold whitespace-nowrap hover:bg-[#0F3D24] hover:text-white dark:hover:bg-[#1EB55E] dark:hover:text-[#111F18] transition-colors active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]";
 
 const SIGNUP_CLS =
-  "inline-flex items-center justify-center h-10 px-5 rounded-full bg-[#F5A623] hover:bg-[#E8951A] text-[#1B2A1F] text-sm font-bold whitespace-nowrap shadow-sm hover:shadow-md transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A623] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]";
+  "inline-flex items-center justify-center h-10 px-5 lg:max-xl:px-3.5 rounded-full bg-[#F5A623] hover:bg-[#E8951A] text-[#1B2A1F] text-sm font-bold whitespace-nowrap shadow-sm hover:shadow-md transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A623] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111F18]";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -287,6 +331,8 @@ export function Navbar() {
   const [topBarHidden, setTopBarHidden] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [shortcut, setShortcut] = useState("Ctrl K");
 
   const topBarRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -338,6 +384,38 @@ export function Navbar() {
     setDrawerOpen(true);
   }, []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  // ── Search overlay: the button or Ctrl+K / Cmd+K opens it; focus returns to the opener.
+  const searchReturnRef = useRef<HTMLElement | null>(null);
+  const openSearch = useCallback(() => {
+    searchReturnRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setServicesOpen(false);
+    setDrawerOpen(false);
+    setSearchOpen(true);
+  }, []);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    const opener = searchReturnRef.current;
+    if (opener && opener.isConnected && opener.getClientRects().length > 0) {
+      requestAnimationFrame(() => opener.focus());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (/Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)) setShortcut("⌘ K");
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (searchOpen) closeSearch();
+        else openSearch();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [searchOpen, openSearch, closeSearch]);
+
+  // Route change closes the search too.
+  useEffect(() => setSearchOpen(false), [pathname]);
 
   // Drawer: lock page scroll, focus the close button, trap Tab, close on Escape,
   // and hand focus back to the button that opened it.
@@ -514,6 +592,15 @@ export function Navbar() {
                 compact ? "scale-[0.92]" : ""
               }`}
             >
+              {/* Tablet/desktop: just before the location; a pill on 1280px+ while the top bar is in view */}
+              <SearchButton
+                onOpen={openSearch}
+                open={searchOpen}
+                pill={!topBarHidden}
+                shortcut={shortcut}
+                className="hidden md:inline-flex"
+              />
+
               <LocationSelector />
 
               <Link href="/login" className={`hidden md:inline-flex ${LOGIN_CLS}`}>
@@ -526,12 +613,16 @@ export function Navbar() {
 
               {/* Phones: always here (no top bar). Tablet/desktop: only once the top bar has scrolled away. */}
               <div className={`${topBarHidden ? "flex" : "flex md:hidden"} items-center gap-1 md:-mr-2`}>
+                {/* Phones: search sits with the theme toggle and menu */}
+                <SearchButton onOpen={openSearch} open={searchOpen} shortcut={shortcut} className="inline-flex md:hidden" />
                 <UtilityButtons tone="onWhite" {...utilityProps} />
               </div>
             </div>
           </nav>
         </header>
       </div>
+
+      {searchOpen && <SearchOverlay onClose={closeSearch} />}
 
       {/* ── MENU DRAWER (all sizes) ─────────────────────────────────────────── */}
       <div
