@@ -11,8 +11,10 @@ export interface LogoProps {
   className?: string;
   href?: string;
   showTagline?: boolean;
-  /** Thin golden swoosh under "Saathi" (main navbar). */
+  /** Thin golden swoosh under "Saathi" (main navbar, footer). */
   swoosh?: boolean;
+  /** Overrides the colour classes of "Saathi" (e.g. the footer's light green). */
+  saathiClassName?: string;
 }
 
 export function Logo({
@@ -22,6 +24,7 @@ export function Logo({
   href = "/",
   showTagline = false,
   swoosh = false,
+  saathiClassName,
 }: LogoProps) {
   const { theme, t } = useLanguage();
   // Unique per instance: the navbar renders several logos (one per breakpoint) and a
@@ -139,7 +142,11 @@ export function Logo({
             <span className={isDark ? "text-[#F2F7F4]" : "text-[#151515]"}>
               Kaam
             </span>
-            <span className={`${swoosh ? "relative inline-block" : ""} ${isDark ? "text-[#1EB55E]" : "text-[#0A5C2E]"}`}>
+            <span
+              className={`${swoosh ? "relative inline-block" : ""} ${
+                saathiClassName ?? (isDark ? "text-[#1EB55E]" : "text-[#0A5C2E]")
+              }`}
+            >
               Saathi
               {swoosh && (
                 <svg
