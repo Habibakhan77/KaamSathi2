@@ -63,8 +63,41 @@ export interface Category {
   description: string;
   popularTasks: string[];
   basePricePkr: number;
+  /** Charged for the inspection visit; 0 when the service has none (e.g. Nanny). */
+  visitChargePkr: number;
+  /** How the headline price is quoted: "visit charge", "per hour", … */
+  pricingUnit: string;
   /** Number of approved providers in this category (from the database). */
   providerCount: number;
+}
+
+/** One fixed labour rate shown on a service page. */
+export interface ServiceRate {
+  id: number;
+  categoryId: string;
+  name: string;
+  nameUrdu: string;
+  pricePkr: number;
+  /** e.g. "per point", "per hour", "per sq ft". */
+  unit: string;
+}
+
+/** A service page's data: the category and its labour rates. */
+export interface ServiceDetail {
+  category: Category;
+  rates: ServiceRate[];
+}
+
+/** A card in the homepage "Most Booked Services" row. */
+export interface MostBookedService {
+  category: Category;
+  /** Headline "from" price: the visit charge, or the lowest rate when there is none. */
+  fromPricePkr: number;
+  /** Shown after the price: "visit charge", "hour", … */
+  priceLabel: string;
+  /** Optional small badge, e.g. "Monthly plan". */
+  badge: string | null;
+  bookings: number;
 }
 
 export interface Area {

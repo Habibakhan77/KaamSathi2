@@ -33,14 +33,14 @@ import { DEFAULT_REGION, SWAT_AREAS, SelectedLocation } from "@/lib/location/swa
 // â”€â”€â”€ Static data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const SERVICE_CATEGORIES = [
-  { label: "Electrician", href: "/services?cat=electrician", icon: Zap },
-  { label: "Nanny & Home Care", href: "/services?cat=nanny", icon: Baby },
-  { label: "Plumbing & Sanitary", href: "/services?cat=plumber", icon: Droplets },
-  { label: "AC & Refrigeration", href: "/services?cat=ac-technician", icon: Wind },
-  { label: "Carpenter & Wood", href: "/services?cat=carpenter", icon: Hammer },
-  { label: "Solar & Inverter", href: "/services?cat=solar", icon: Sun },
-  { label: "Painter & Finisher", href: "/services?cat=painter", icon: Paintbrush },
-  { label: "Appliance Repair", href: "/services?cat=appliance", icon: Wrench },
+  { label: "Electrician", href: "/services/electrician", icon: Zap },
+  { label: "Nanny & Home Care", href: "/services/nanny", icon: Baby },
+  { label: "Plumbing & Sanitary", href: "/services/plumber", icon: Droplets },
+  { label: "AC & Refrigeration", href: "/services/ac-technician", icon: Wind },
+  { label: "Carpenter & Wood", href: "/services/carpenter", icon: Hammer },
+  { label: "Solar & Inverter", href: "/services/solar", icon: Sun },
+  { label: "Painter & Finisher", href: "/services/painter", icon: Paintbrush },
+  { label: "Appliance Repair", href: "/services/appliance", icon: Wrench },
 ];
 
 const LANGUAGES: { code: SupportedLanguage; native: string }[] = [

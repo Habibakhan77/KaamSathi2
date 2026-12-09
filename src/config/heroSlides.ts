@@ -24,7 +24,7 @@ import { Wind, Zap, Droplets, Hammer, Baby } from "lucide-react";
 export interface HeroSlideCta {
   /** Button label */
   label: string;
-  /** Internal route (e.g. "/services?cat=plumber") or absolute URL */
+  /** Internal route (e.g. "/services/plumber") or absolute URL */
   href: string;
 }
 
@@ -80,7 +80,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     headingHighlight: "at Your Doorstep",
     description:
       "Find trusted and verified AC technicians across Swat for servicing, gas refills, and inverter repairs.",
-    primaryCta: { label: "Find AC Technicians", href: "/services?cat=ac-technician" },
+    primaryCta: { label: "Find AC Technicians", href: "/services/ac-technician" },
     secondaryCta: { label: "Ask AI Assistant", href: "/ai-assistant" },
     badge: "Summer Essential",
   },
@@ -97,7 +97,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     headingHighlight: "Just One Click Away",
     description:
       "Connect with verified electricians for safe and professional wiring, breaker, UPS, and solar work.",
-    primaryCta: { label: "Find Electricians", href: "/services?cat=electrician" },
+    primaryCta: { label: "Find Electricians", href: "/services/electrician" },
     secondaryCta: { label: "How It Works", href: "/how-it-works" },
     badge: "Safety First",
   },
@@ -114,7 +114,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     headingHighlight: "for Every Home",
     description:
       "Book experienced plumbers with transparent quotations for leaks, geysers, and bathroom fittings.",
-    primaryCta: { label: "Find Plumbers", href: "/services?cat=plumber" },
+    primaryCta: { label: "Find Plumbers", href: "/services/plumber" },
     secondaryCta: { label: "Ask AI Assistant", href: "/ai-assistant" },
     badge: "Upfront Quotes",
   },
@@ -131,7 +131,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     headingHighlight: "Home Improvement Experts",
     description:
       "Find reliable professionals for furniture, doors, polish, and painting projects around your home.",
-    primaryCta: { label: "Find Carpenters", href: "/services?cat=carpenter" },
+    primaryCta: { label: "Find Carpenters", href: "/services/carpenter" },
     secondaryCta: { label: "Browse All Services", href: "/services" },
     badge: "Wood · Polish · Paint",
   },
@@ -148,8 +148,8 @@ export const HERO_SLIDES: HeroSlide[] = [
     headingHighlight: "Trusted Professionals",
     description:
       "Book a trusted nanny for child care and home care, or a verified technician for appliance repair in Swat.",
-    primaryCta: { label: "Find a Nanny", href: "/services?cat=nanny" },
-    secondaryCta: { label: "Appliance Repair", href: "/services?cat=appliance" },
+    primaryCta: { label: "Find a Nanny", href: "/services/nanny" },
+    secondaryCta: { label: "Appliance Repair", href: "/services/appliance" },
     badge: "Home & Appliance",
   },
 ];

@@ -23,6 +23,8 @@ import { apiGet } from "@/lib/api/client";
 import type { ProviderProfile } from "@/lib/types";
 import { pluralize } from "@/lib/format";
 import { ReviewSummary } from "@/components/common/ReviewSummary";
+import { MostBookedServices } from "@/components/home/MostBookedServices";
+import { serviceHref, serviceImage } from "@/config/serviceImages";
 
 export default function HomePage() {
   const { t } = useLanguage();
@@ -70,56 +72,17 @@ export default function HomePage() {
     }
   }
 
+  // Photos come from src/config/serviceImages.ts (files in /public/services/).
   const categories = [
-    {
-      id: "electrician",
-      name: "Electrician",
-      image: "/services/electrician.webp",
-      alt: "Electrician in a hard hat testing a wall-mounted electrical meter",
-    },
-    {
-      id: "nanny",
-      name: "Nanny & Home Care",
-      image: "/images/services/nanny.jpg",
-      alt: "Nanny caring for a young child at home",
-    },
-    {
-      id: "plumber",
-      name: "Plumbing & Sanitary",
-      image: "/services/plumber.webp",
-      alt: "Plumber fixing pipe fittings under a sink",
-    },
-    {
-      id: "ac-technician",
-      name: "AC & Refrigeration",
-      image: "/services/ac-technician.webp",
-      alt: "AC technician servicing an outdoor air-conditioning unit with a gas gauge",
-    },
-    {
-      id: "carpenter",
-      name: "Carpenter & Wood",
-      image: "/services/carpenter.webp",
-      alt: "Carpenter sanding a wooden panel with an orbital sander",
-    },
-    {
-      id: "solar",
-      name: "Solar & Inverter",
-      image: "/services/solar.webp",
-      alt: "Installer fitting a solar panel on a residential roof",
-    },
-    {
-      id: "painter",
-      name: "Painter & Finisher",
-      image: "/services/painter.webp",
-      alt: "Painter rolling yellow paint onto an interior wall",
-    },
-    {
-      id: "appliance",
-      name: "Appliance Repair",
-      image: "/images/services/appliance.jpg",
-      alt: "Technician with gloves working inside a washing machine drum",
-    },
-  ];
+    { id: "electrician", name: "Electrician" },
+    { id: "nanny", name: "Nanny & Home Care" },
+    { id: "plumber", name: "Plumbing & Sanitary" },
+    { id: "ac-technician", name: "AC & Refrigeration" },
+    { id: "carpenter", name: "Carpenter & Wood" },
+    { id: "solar", name: "Solar & Inverter" },
+    { id: "painter", name: "Painter & Finisher" },
+    { id: "appliance", name: "Appliance Repair" },
+  ].map((c) => ({ ...c, image: serviceImage(c.id).src, alt: serviceImage(c.id).alt }));
 
   const featuredProviders = (featured ?? []).map((p) => ({
     id: p.id,
@@ -319,7 +282,7 @@ export default function HomePage() {
             return (
               <Link
                 key={cat.id}
-                href={`/services?cat=${cat.id}`}
+                href={serviceHref(cat.id)}
                 aria-label={`View ${cat.name} details`}
                 className="group flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#D1D5DB] hover:shadow-[0_18px_36px_-20px_rgba(15,23,42,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A5C2E] focus-visible:ring-offset-2 dark:border-[#24382E] dark:bg-[#111F18] dark:hover:border-[#2F4A3D]"
               >
@@ -426,6 +389,9 @@ export default function HomePage() {
           })}
         </div>
       </section>
+
+      {/* Most Booked Services (database: top categories by bookings) */}
+      <MostBookedServices />
 
       {/* 5-Step How The AI Works Section */}
       <section className="bg-emerald-50/60 dark:bg-[#13281E]/60 py-16 border-y border-[#D8E4DC] dark:border-[#24382E]">

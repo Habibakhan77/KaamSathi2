@@ -78,6 +78,11 @@ body:has([aria-modal="true"]) .ks-fab {
   display: none;
 }
 
+/* Pages with a sticky bottom action bar on phones (service pages): lift the quick-help button above it */
+body:has(.ks-bottom-bar) .ks-fab {
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
 /* Headings typography */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-jakarta);

@@ -25,6 +25,8 @@ export type Database = {
           description: string;
           popular_tasks: string[];
           base_price_pkr: number;
+          visit_charge_pkr: number;
+          pricing_unit: string;
           sort_order: number;
           is_active: boolean;
           created_at: Timestamp;
@@ -38,12 +40,48 @@ export type Database = {
           description?: string;
           popular_tasks?: string[];
           base_price_pkr?: number;
+          visit_charge_pkr?: number;
+          pricing_unit?: string;
           sort_order?: number;
           is_active?: boolean;
           created_at?: Timestamp;
         };
         Update: Partial<Database["public"]["Tables"]["categories"]["Insert"]>;
         Relationships: [];
+      };
+      service_rates: {
+        Row: {
+          id: number;
+          category_id: string;
+          name: string;
+          name_urdu: string;
+          price_pkr: number;
+          unit: string;
+          sort_order: number;
+          is_active: boolean;
+          created_at: Timestamp;
+        };
+        Insert: {
+          id?: never;
+          category_id: string;
+          name: string;
+          name_urdu?: string;
+          price_pkr: number;
+          unit?: string;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: Timestamp;
+        };
+        Update: Partial<Database["public"]["Tables"]["service_rates"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "service_rates_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       areas: {
         Row: {
@@ -509,6 +547,7 @@ export type Database = {
     Functions: {
       current_user_role: { Args: never; Returns: Database["public"]["Enums"]["user_role"] };
       is_admin: { Args: never; Returns: boolean };
+      category_booking_counts: { Args: never; Returns: { category_id: string; bookings: number }[] };
       create_job: {
         Args: {
           p_category_id: string;

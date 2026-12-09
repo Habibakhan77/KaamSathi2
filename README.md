@@ -39,7 +39,7 @@ Run every file in `supabase/migrations/` **in filename order**. Pick one option:
 **Option A: SQL Editor (no install)**
 1. Open your project at supabase.com → **SQL Editor** → **New query**.
 2. Paste the whole of `20261129000001_schema.sql` and click **Run**.
-3. Repeat for `…000002_functions.sql`, `…000003_rls.sql`, `…000004_seed_reference.sql`, `…000005_grants.sql` and `20261208000001_nanny_home_care.sql`.
+3. Repeat for `…000002_functions.sql`, `…000003_rls.sql`, `…000004_seed_reference.sql`, `…000005_grants.sql`, `20261208000001_nanny_home_care.sql` and `20261208000002_service_rates.sql`.
 4. Check under **Table Editor**: `categories` has 8 rows and `areas` has 13.
 
 **Option B: Supabase CLI**

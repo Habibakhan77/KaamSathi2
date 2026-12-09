@@ -9,6 +9,7 @@ import type {
   Quotation,
   QuoteBreakdownItem,
   Review,
+  ServiceRate,
   ServiceRequest,
   SubscriptionPlan,
   TimelineEntry,
@@ -83,7 +84,20 @@ export function toCategory(row: Tables<"categories">, providerCount: number): Ca
     description: row.description,
     popularTasks: row.popular_tasks,
     basePricePkr: row.base_price_pkr,
+    visitChargePkr: row.visit_charge_pkr ?? 0,
+    pricingUnit: row.pricing_unit ?? "visit charge",
     providerCount,
+  };
+}
+
+export function toServiceRate(row: Tables<"service_rates">): ServiceRate {
+  return {
+    id: row.id,
+    categoryId: row.category_id,
+    name: row.name,
+    nameUrdu: row.name_urdu,
+    pricePkr: row.price_pkr,
+    unit: row.unit,
   };
 }
 

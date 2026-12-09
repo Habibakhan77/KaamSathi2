@@ -27,6 +27,7 @@ import { useCatalog } from "@/lib/api/hooks";
 import { CATEGORY_KEYWORDS } from "@/lib/ai/keywords";
 import { pluralize } from "@/lib/format";
 import type { Category } from "@/lib/types";
+import { serviceHref } from "@/config/serviceImages";
 import { aiSearchUrl, dispatchAiSearch } from "./aiSearchHandoff";
 
 // ─── Static data ────────────────────────────────────────────────────────────
@@ -260,12 +261,9 @@ export function SearchOverlay({ onClose }: SearchOverlayProps) {
   const openCategory = useCallback(
     (id: string) => {
       onClose();
-      const href = `/services?cat=${encodeURIComponent(id)}`;
-      // The services page reads ?cat only when it mounts, so reload it when we are already there.
-      if (pathname === "/services") window.location.assign(href);
-      else router.push(href);
+      router.push(serviceHref(id));
     },
-    [onClose, pathname, router]
+    [onClose, router]
   );
 
   const choose = (option: Option | undefined) => {
